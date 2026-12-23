@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#05060a">
-<title>THE NETWORK // v1</title>
+<meta name="description" content="A source-graded, interactive map of political, financial, technology, and media relationships.">
+<title>The Network | Source-Graded Relationship Map</title>
 <link rel="icon" href="data:,">
 <style>
   :root{ --bg:#05060a; --ink:#c9d6e5; --dim:#5d6d80; }
@@ -45,6 +46,12 @@
     color:#e6f0ff; outline:none;}
   #search:focus{border-color:rgba(255,255,255,.45)}
   #search::placeholder{color:#6d8195}
+  button:focus-visible, input:focus-visible, [tabindex]:focus-visible{
+    outline:2px solid #7de0ff; outline-offset:2px;
+  }
+  .sr-only{position:absolute!important; width:1px!important; height:1px!important;
+    padding:0!important; margin:-1px!important; overflow:hidden!important;
+    clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important;}
 
   .legend{position:fixed; z-index:5; left:16px; bottom:12px; font-size:9px; color:var(--dim);
     line-height:1.6; letter-spacing:.04em; background:rgba(5,6,10,.92); padding:8px 10px;
@@ -125,13 +132,15 @@
 </style>
 </head>
 <body>
-<canvas id="c" role="img" aria-label="Interactive network graph"></canvas>
+<canvas id="c" role="application" aria-label="Interactive network graph" aria-describedby="graphInstructions" tabindex="0"></canvas>
+<span id="graphInstructions" class="sr-only">Drag to pan. Scroll or pinch to zoom. Select a node for details. Use the arrow keys to move between nodes and Enter to open details.</span>
+<div id="graphStatus" class="sr-only" role="status" aria-live="polite"></div>
 <div class="fx"></div>
 
 <header>
   <div class="brand">
     <h1>THE NETWORK</h1>
-    <p>Drag to pan, scroll to zoom, click any node for more info</p>
+    <p>Drag/pinch to explore · select a node for source-graded context</p>
   </div>
   <button id="menuBtn" class="chip" type="button" aria-label="Open controls" aria-expanded="false">MENU</button>
   <div class="controls" id="controls"></div>
@@ -151,9 +160,12 @@
   <div style="margin-top:4px; color:#ff5a5a">red edge = reported rupture / friction</div>
 </div>
 
-<div class="foot">Node = actor · Edge = relationship <br> Every edge carries a grade and a note<br> OSINT2026</div>
+<div class="foot">Node = actor · Edge = relationship<br>
+  Every edge carries a grade and a note<br>
+  Open-source network map · Research, not proof
+</div>
 
-<div id="panel">
+<div id="panel" role="dialog" aria-modal="false" aria-labelledby="pTitle">
   <button id="pClose" type="button" aria-label="Close details panel">×</button>
   <div class="kicker" id="pKicker"></div>
   <h2 id="pTitle"></h2>
@@ -211,7 +223,7 @@
      note:"White House AI and crypto czar; co-chairs PCAST. Reported to hold two ethics waivers while retaining broad AI and crypto holdings."},
     {id:"kratsios", name:"Michael Kratsios", lane:"tech", r:10,
      note:"Senior technology adviser; co-chairs PCAST."},
-    {id:"pcasst", name:"PCAST", lane:"tech", r:13,
+    {id:"pcast", name:"PCAST", lane:"tech", r:13,
      note:"President's Council of Advisors on Science and Technology: Zuckerberg, Huang, Ellison, Andreessen, Brin, Catz, Dell, Su and others. Its roster has been described as reading like a cap table."},
     {id:"zuck", name:"Mark Zuckerberg (Meta)", lane:"tech", r:12,
      note:"Meta CEO; ~$1M to the inaugural committee; PCAST."},
@@ -559,14 +571,14 @@
     {s:"nvidia", t:"chips", type:"money", grade:"reported", label:"Tech partner on the UAE chip framework; up to 500k chips a year"},
     {s:"nvidia", t:"stargate", type:"money", grade:"documented", label:"Named initial technology partner"},
     {s:"nvidia", t:"trump", type:"money", grade:"documented", date:"2025-Q3", label:"15% revenue share on H20 China sales, negotiated down from 20%; Trump opened H200 talks at 50%, settled at 25%"},
-    {s:"jensen", t:"pcasst", type:"appoint", grade:"reported", label:"Named to PCAST"},
+    {s:"jensen", t:"pcast", type:"appoint", grade:"reported", label:"Named to PCAST"},
     {s:"ellison", t:"trump", type:"money", grade:"documented", label:"$45M to a pro-Trump group, disclosed in a House letter, Dec 2026"},
     {s:"ellison", t:"oracle", type:"appoint", grade:"documented", label:"Chairman and co-founder; ~40% owner"},
     {s:"oracle", t:"trump", type:"money", grade:"documented", label:"VA electronic-records contract ceiling raised ~$17B to $27B (Aug 2025)"},
     {s:"oracle", t:"stargate", type:"money", grade:"documented", label:"Initial equity funder"},
     {s:"oracle", t:"tiktok", type:"money", grade:"reported", label:"Took a role in the US TikTok joint venture"},
     {s:"ellison", t:"stargate", type:"social", grade:"documented", label:"Stood beside Trump at the announcement"},
-    {s:"ellison", t:"pcasst", type:"appoint", grade:"reported", label:"Named to PCAST"},
+    {s:"ellison", t:"pcast", type:"appoint", grade:"reported", label:"Named to PCAST"},
     {s:"ellison", t:"tbi", type:"money", grade:"reported", label:"Funds the Tony Blair Institute (FTM)"},
     {s:"altman", t:"trump", type:"money", grade:"documented", label:"$1M to the inaugural committee"},
     {s:"altman", t:"openai", type:"appoint", grade:"documented", label:"CEO"},
@@ -575,15 +587,15 @@
     {s:"son", t:"stargate", type:"money", grade:"documented", label:"SoftBank equity funder"},
     {s:"stargate", t:"mgx", type:"money", grade:"documented", label:"MGX is an initial equity funder — the bridge to Abu Dhabi"},
     {s:"sacks", t:"trump", type:"appoint", grade:"documented", label:"White House AI and crypto czar"},
-    {s:"sacks", t:"pcasst", type:"appoint", grade:"documented", label:"Co-chair"},
-    {s:"kratsios", t:"pcasst", type:"appoint", grade:"documented", label:"Co-chair"},
+    {s:"sacks", t:"pcast", type:"appoint", grade:"documented", label:"Co-chair"},
+    {s:"kratsios", t:"pcast", type:"appoint", grade:"documented", label:"Co-chair"},
     {s:"zuck", t:"inaugural", type:"money", grade:"documented", label:"$1M (via Meta)"},
-    {s:"zuck", t:"pcasst", type:"appoint", grade:"reported", label:"Named to PCAST"},
-    {s:"andreessen", t:"pcasst", type:"appoint", grade:"reported", label:"Named to PCAST"},
-    {s:"brin", t:"pcasst", type:"appoint", grade:"reported", label:"Named to PCAST"},
-    {s:"su", t:"pcasst", type:"appoint", grade:"reported", label:"Named to PCAST"},
+    {s:"zuck", t:"pcast", type:"appoint", grade:"reported", label:"Named to PCAST"},
+    {s:"andreessen", t:"pcast", type:"appoint", grade:"reported", label:"Named to PCAST"},
+    {s:"brin", t:"pcast", type:"appoint", grade:"reported", label:"Named to PCAST"},
+    {s:"su", t:"pcast", type:"appoint", grade:"reported", label:"Named to PCAST"},
     {s:"su", t:"trump", type:"money", grade:"reported", label:"AMD agreed to the same 15% China revenue share on MI308"},
-    {s:"dell", t:"pcasst", type:"appoint", grade:"reported", label:"Named to PCAST"},
+    {s:"dell", t:"pcast", type:"appoint", grade:"reported", label:"Named to PCAST"},
     {s:"tiktok", t:"mgx", type:"money", grade:"reported", label:"MGX among three 15% investors in the US joint venture (Dec 2025)"},
     {s:"tiktok", t:"trump", type:"appoint", grade:"reported", label:"Deal cleared by executive order"},
     {s:"srivastava", t:"witkoff", type:"social", grade:"reported", label:"Worked with him on Iran-related matters since at least April (FT)"},
@@ -931,7 +943,7 @@
 
     /* --- new nodes wired in --- */
     {s:"oracle", t:"catz", type:"appoint", grade:"documented", label:"CEO"},
-    {s:"catz", t:"pcasst", type:"appoint", grade:"reported", label:"Named to PCAST"},
+    {s:"catz", t:"pcast", type:"appoint", grade:"reported", label:"Named to PCAST"},
     {s:"ellison", t:"dellison", type:"social", grade:"documented", label:"Father and son; David runs Paramount Skydance"},
     {s:"ufc", t:"dellison", type:"money", grade:"reported", label:"Paramount's offer for TKO beat Wall Street expectations by ~20%"},
     {s:"srivastava", t:"kennedycenter", type:"money", grade:"reported", label:"Major donor to the Trump-run Kennedy Center"},
@@ -1462,7 +1474,7 @@
     {s:"militarised_parades", t:"ufc_whitehouse", type:"event", grade:"documented", label:"Party and military aesthetics merged"},
 
     /* cross-links to existing lanes */
-    {s:"unitary", t:"pcasst", type:"doctrine", grade:"reported", label:"Advisory bodies reshaped to serve the theory"},
+    {s:"unitary", t:"pcast", type:"doctrine", grade:"reported", label:"Advisory bodies reshaped to serve the theory"},
     {s:"doj_politicised", t:"ed_martin", type:"appoint", grade:"documented", label:"Martin's WG and pardon-attorney roles"},
     {s:"doj_politicised", t:"disclosure", type:"money", grade:"reported", label:"Disclosure data drives the reprisal targets"},
     {s:"universities", t:"dsa_pressure", type:"legal", grade:"reported", label:"Domestic and EU pressure campaigns mirror each other"},
@@ -2664,6 +2676,10 @@
 
   const canvas = document.getElementById("c");
   const ctx = canvas.getContext("2d");
+  if (!ctx){
+    document.body.textContent = "This page requires a browser with Canvas 2D support.";
+    return;
+  }
   const panel = document.getElementById("panel");
   const pKicker = document.getElementById("pKicker");
   const pTitle = document.getElementById("pTitle");
@@ -2672,6 +2688,7 @@
   const pRels = document.getElementById("pRels");
   const pRelH = document.getElementById("pRelH");
   const legend = document.getElementById("legend");
+  const graphStatus = document.getElementById("graphStatus");
 
   const nodes = NODES.map(n => ({
     ...n, x:0, y:0, vx:0, vy:0, fx:0, fy:0, hidden:false,
@@ -2685,6 +2702,13 @@
   for (const l of links){ l.a._deg++; l.b._deg++; }
   const laneVisible = {};
   for (const k in LANES) laneVisible[k] = true;
+
+  const invalidNodes = nodes.filter(n => !LANES[n.lane]);
+  const missingLinks = LINKS.filter(l => !byId.has(l.s) || !byId.has(l.t));
+  const duplicateIds = [...new Set(nodes.map(n => n.id).filter((id, i, ids) => ids.indexOf(id) !== i))];
+  if (invalidNodes.length || missingLinks.length || duplicateIds.length){
+    console.warn("Network data validation", {invalidNodes, missingLinks, duplicateIds});
+  }
 
   (function seed(){
     const counts = {};
@@ -2700,6 +2724,7 @@
   let SW = 0, SH = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
   const cam = { x: WORLD_W/2, y: WORLD_H/2, k: 0.6 };
   let selected = null, hovered = null;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let followTarget = null, followUntil = 0;
   let followScreenY = 0;
   let walkHistory = [];      // stack of nodes visited via openPanel
@@ -2711,6 +2736,7 @@
   let panning = null;
   let downX = 0, downY = 0, downTime = 0, moved = false;
   let pressedNode = null;
+  let keyboardIndex = 0;
 
   function resize(){
     const vv = window.visualViewport;
@@ -2789,6 +2815,13 @@
     cam.k = Math.max(0.18, Math.min(1.4, cam.k));
     cam.x = (minX + maxX)/2;
     cam.y = (minY + maxY)/2;
+  }
+
+  function fitNode(n){
+    cam.k = Math.max(cam.k, 0.9);
+    cam.x += (n.x - cam.x) * 0.35;
+    cam.y += (n.y - cam.y) * 0.35;
+    graphStatus.textContent = `${n.name}, keyboard selection ${keyboardIndex + 1}. Press Enter for details.`;
   }
 
   let t = 0;
@@ -2877,7 +2910,7 @@
       const rr = n.r * degBump;
 
       const L = LANES[n.lane];
-      const pulse = 1 + Math.sin(t * 0.0016 + n.phase) * 0.055;
+      const pulse = reduceMotion ? 1 : 1 + Math.sin(t * 0.0016 + n.phase) * 0.055;
 
       const grd = ctx.createRadialGradient(n.x, n.y, rr*0.4, n.x, n.y, rr*3.1);
       grd.addColorStop(0, hexA(L.color, 0.28*alpha));
@@ -2928,15 +2961,7 @@
     followScreenY = SW < 760 ? SH * 0.23 : SH / 2;
     followUntil = performance.now() + 1200;
     if (push){
-      // truncate any forward history when starting a new branch
-      if (walkHistory.length && walkHistory[walkHistory.length-1] === n){}
-      else if (walkHistory.length && walkHistory[walkHistory.length-1]._next === n){
-        walkHistory.push(n);
-      }
-      else {
-        if (walkHistory.length) walkHistory[walkHistory.length-1]._next = n;
-        walkHistory.push(n);
-      }
+      if (walkHistory[walkHistory.length-1] !== n) walkHistory.push(n);
     }
     pRelH.textContent = "Connections";
     pKicker.textContent = LANES[n.lane].label + " · node";
@@ -2961,6 +2986,7 @@
     pSum.textContent = `${rels.length} connection${rels.length===1?"":"s"} — ${doc} documented, ${rep} reported, ${rels.length-doc-rep} alleged. ` +
       (typeTxt ? `By type: ${typeTxt}. ` : "") +
       `Tap any line below to walk the graph.`;
+    graphStatus.textContent = `${n.name} selected. ${rels.length} connection${rels.length===1?"":"s"} found.`;
 
     const order = { documented:0, reported:1, alleged:2 };
     rels.sort((x,y) => order[x.l.grade] - order[y.l.grade]);
@@ -2970,12 +2996,24 @@
     if (walkHistory.length > 1){
       const crumb = document.createElement("div");
       crumb.className = "row";
+      crumb.setAttribute("role", "button");
+      crumb.setAttribute("tabindex", "0");
       const prev = walkHistory[walkHistory.length-2];
-      crumb.innerHTML = `<div class="nm">← back</div><div class="meta">return to <b style="color:#cfe1f2">${prev.name}</b> (${walkHistory.length-1} hop${walkHistory.length-1===1?"":"s"} back)</div>`;
-      crumb.addEventListener("click", () => {
+      const crumbName = document.createElement("div");
+      crumbName.className = "nm";
+      crumbName.textContent = "← back";
+      const crumbMeta = document.createElement("div");
+      crumbMeta.className = "meta";
+      crumbMeta.textContent = `return to ${prev.name} (${walkHistory.length-1} hop${walkHistory.length-1===1?"":"s"} back)`;
+      crumb.append(crumbName, crumbMeta);
+      const goBack = () => {
         walkHistory.pop();                 // drop current
         const target = walkHistory[walkHistory.length-1];
         if (target) openPanel(target, false);
+      };
+      crumb.addEventListener("click", goBack);
+      crumb.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goBack(); }
       });
       pRels.appendChild(crumb);
     }
@@ -2983,12 +3021,41 @@
     for (const r of rels){
       const row = document.createElement("div");
       row.className = "row";
-      row.innerHTML = `<div class="nm">${r.dir} ${r.other.name}` +
-        `<span class="tag g-${r.l.grade}">${r.l.grade}</span>` +
-        (r.l.date ? `<span class="tag" style="color:#8fa4ba">${r.l.date}</span>` : "") +
-        (r.l.fault ? `<span class="tag faulttag">rupture</span>` : ``) +
-        `</div><div class="meta"><em>${r.l.type}</em> — ${r.l.label}</div>`;
+      row.setAttribute("role", "button");
+      row.setAttribute("tabindex", "0");
+      const name = document.createElement("div");
+      name.className = "nm";
+      name.textContent = `${r.dir} ${r.other.name}`;
+      const grade = document.createElement("span");
+      grade.className = `tag g-${r.l.grade}`;
+      grade.textContent = r.l.grade;
+      name.appendChild(grade);
+      if (r.l.date){
+        const date = document.createElement("span");
+        date.className = "tag";
+        date.style.color = "#8fa4ba";
+        date.textContent = r.l.date;
+        name.appendChild(date);
+      }
+      if (r.l.fault){
+        const fault = document.createElement("span");
+        fault.className = "tag faulttag";
+        fault.textContent = "rupture";
+        name.appendChild(fault);
+      }
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const type = document.createElement("em");
+      type.textContent = r.l.type;
+      meta.append(type, document.createTextNode(` — ${r.l.label}`));
+      row.append(name, meta);
       row.addEventListener("click", () => openPanel(r.other));
+      row.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openPanel(r.other);
+        }
+      });
       pRels.appendChild(row);
     }
     panel.classList.add("open");
@@ -3006,11 +3073,16 @@
     for (const s of SOURCES){
       const a = document.createElement("a");
       a.className = "src";
-      a.href = s.u; a.target = "_blank"; a.rel = "noopener";
-      a.innerHTML = `<b>${s.t} ↗</b><span>${s.d}</span>`;
+      a.href = s.u; a.target = "_blank"; a.rel = "noopener noreferrer";
+      const title = document.createElement("b");
+      title.textContent = `${s.t} ↗`;
+      const description = document.createElement("span");
+      description.textContent = s.d;
+      a.append(title, description);
       pRels.appendChild(a);
     }
     panel.classList.add("open");
+    graphStatus.textContent = `${SOURCES.length} source and cross-check tools are available.`;
   }
 
   function closePanel(){
@@ -3018,10 +3090,26 @@
     followTarget = null;
     walkHistory = [];
     panel.classList.remove("open");
+    graphStatus.textContent = "Details panel closed.";
   }
   document.getElementById("pClose").addEventListener("click", e => { e.stopPropagation(); closePanel(); });
   window.addEventListener("keydown", e => {
     if (e.key === "Escape" && panel.classList.contains("open")) closePanel();
+  });
+  canvas.addEventListener("keydown", e => {
+    if (!["ArrowRight","ArrowLeft","ArrowDown","ArrowUp","Enter","Home","End"].includes(e.key)) return;
+    e.preventDefault();
+    const available = nodes.filter(n => !n.hidden);
+    if (!available.length) return;
+    if (e.key === "Enter"){
+      openPanel(available[keyboardIndex % available.length]);
+      return;
+    }
+    if (e.key === "Home") keyboardIndex = 0;
+    else if (e.key === "End") keyboardIndex = available.length - 1;
+    else keyboardIndex = (keyboardIndex + (["ArrowRight","ArrowDown"].includes(e.key) ? 1 : -1) + available.length) % available.length;
+    hovered = available[keyboardIndex];
+    fitNode(hovered);
   });
 
   function touchDist(a, b){ return Math.hypot(a.x - b.x, a.y - b.y); }
@@ -3155,10 +3243,12 @@
     const b = document.createElement("button");
     b.type = "button";
     b.className = "chip on";
+    b.setAttribute("aria-pressed", "true");
     b.innerHTML = `<span class="dot" style="background:${L.color}"></span>${L.label}`;
     b.addEventListener("click", () => {
       laneVisible[key] = !laneVisible[key];
       b.classList.toggle("on", laneVisible[key]);
+      b.setAttribute("aria-pressed", laneVisible[key] ? "true" : "false");
       for (const n of nodes) if (n.lane === key) n.hidden = !laneVisible[key];
       if (selected && selected.hidden) closePanel();
     });
@@ -3170,11 +3260,15 @@
   bNone.type = "button";
   bNone.className = "chip act";
   bNone.textContent = "NONE";
+  bNone.setAttribute("aria-pressed", "false");
   bNone.title = "Hide every lane; turn them on one by one";
   bNone.addEventListener("click", () => {
     for (const k in laneVisible) laneVisible[k] = false;
     for (const n of nodes) n.hidden = true;
-    for (const k in laneButtons) laneButtons[k].classList.remove("on");
+    for (const k in laneButtons){
+      laneButtons[k].classList.remove("on");
+      laneButtons[k].setAttribute("aria-pressed", "false");
+    }
     closePanel();
   });
   controls.appendChild(bNone);
@@ -3187,11 +3281,24 @@
   search.addEventListener("input", () => {
     const v = search.value.trim().toLowerCase();
     if (v.length < 2){ searchSet = null; return; }
-    searchSet = new Set(nodes.filter(n => n.name.toLowerCase().includes(v) || n.note.toLowerCase().includes(v)).map(n => n.id));
+    const matchingIds = new Set(nodes.filter(n =>
+      n.name.toLowerCase().includes(v) ||
+      n.note.toLowerCase().includes(v) ||
+      LANES[n.lane].label.toLowerCase().includes(v)
+    ).map(n => n.id));
+    for (const l of links){
+      if (l.label.toLowerCase().includes(v) || l.grade.includes(v) || l.type.includes(v)){
+        matchingIds.add(l.a.id);
+        matchingIds.add(l.b.id);
+      }
+    }
+    searchSet = matchingIds;
+    graphStatus.textContent = `${matchingIds.size} node${matchingIds.size===1?"":"s"} match "${search.value.trim()}".`;
   });
   controls.appendChild(search);
 
   const bSrc = document.createElement("button");
+  bSrc.type = "button";
   bSrc.className = "chip act2";
   bSrc.textContent = "SOURCES";
   bSrc.addEventListener("click", openSources);
@@ -3201,9 +3308,11 @@
   bLegend.type = "button";
   bLegend.className = "chip act";
   bLegend.textContent = "LEGEND";
+  bLegend.setAttribute("aria-pressed", "false");
   bLegend.addEventListener("click", () => {
     const show = legend.classList.toggle("show");
     bLegend.classList.toggle("on", show);
+    bLegend.setAttribute("aria-pressed", show ? "true" : "false");
   });
   controls.appendChild(bLegend);
 
@@ -3218,10 +3327,12 @@
   bMoney.type = "button";
   bMoney.className = "chip act";
   bMoney.textContent = "$ ONLY";
+  bMoney.setAttribute("aria-pressed", "false");
   bMoney.title = "Show only money/capital edges";
   bMoney.addEventListener("click", () => {
     moneyOnly = !moneyOnly;
     bMoney.classList.toggle("on", moneyOnly);
+    bMoney.setAttribute("aria-pressed", moneyOnly ? "true" : "false");
   });
   controls.appendChild(bMoney);
 
@@ -3232,12 +3343,17 @@
   bReset.addEventListener("click", () => {
     for (const k in laneVisible) laneVisible[k] = true;
     for (const n of nodes) n.hidden = false;
-    for (const k in laneButtons) laneButtons[k].classList.add("on");
+    for (const k in laneButtons){
+      laneButtons[k].classList.add("on");
+      laneButtons[k].setAttribute("aria-pressed", "true");
+    }
     moneyOnly = false;
     searchSet = null;
     search.value = "";
     bMoney.classList.remove("on");
+    bMoney.setAttribute("aria-pressed", "false");
     bLegend.classList.remove("on");
+    bLegend.setAttribute("aria-pressed", "false");
     legend.classList.remove("show");
     walkHistory = [];
     for (let i = 0; i < 260; i++) tick();
