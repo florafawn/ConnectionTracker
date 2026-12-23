@@ -2700,6 +2700,7 @@
   let SW = 0, SH = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
   const cam = { x: WORLD_W/2, y: WORLD_H/2, k: 0.6 };
   let selected = null, hovered = null;
+  let focusLabelsOnly = false;
   let followTarget = null, followUntil = 0;
   let followScreenY = 0;
   let walkHistory = [];      // stack of nodes visited via openPanel
@@ -2900,6 +2901,7 @@
       ctx.fillStyle = hexA(L.color, 0.85*alpha);
       ctx.fill();
 
+      if (focusLabelsOnly && (!focus || !neighborIds.has(n.id))) continue;
       const fs = (isFocus ? 13 : 11.5) / k;
       ctx.font = (isFocus ? "600 " : "") + fs + "px ui-monospace, monospace";
       ctx.textAlign = "center";
@@ -3207,6 +3209,21 @@
   });
   controls.appendChild(bLegend);
 
+  const bFocusLabels = document.createElement("button");
+  bFocusLabels.id = "focusLabels";
+  bFocusLabels.type = "button";
+  bFocusLabels.className = "chip act";
+  bFocusLabels.textContent = "FOCUS LABELS";
+  bFocusLabels.title = "Show labels only for the highlighted node and its connections";
+  bFocusLabels.setAttribute("aria-pressed", "false");
+  bFocusLabels.addEventListener("click", () => {
+    focusLabelsOnly = !focusLabelsOnly;
+    hovered = null;
+    bFocusLabels.classList.toggle("on", focusLabelsOnly);
+    bFocusLabels.setAttribute("aria-pressed", focusLabelsOnly ? "true" : "false");
+  });
+  controls.appendChild(bFocusLabels);
+
   const bFit = document.createElement("button");
   bFit.type = "button";
   bFit.className = "chip act";
@@ -3238,6 +3255,9 @@
     search.value = "";
     bMoney.classList.remove("on");
     bLegend.classList.remove("on");
+    focusLabelsOnly = false;
+    bFocusLabels.classList.remove("on");
+    bFocusLabels.setAttribute("aria-pressed", "false");
     legend.classList.remove("show");
     walkHistory = [];
     for (let i = 0; i < 260; i++) tick();
