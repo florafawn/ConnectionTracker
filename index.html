@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05060a">
 <title>THE NETWORK // v1</title>
+<link rel="icon" href="data:,">
 <style>
   :root{ --bg:#05060a; --ink:#c9d6e5; --dim:#5d6d80; }
   *{box-sizing:border-box}
@@ -108,7 +110,7 @@
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
+<canvas id="c" role="img" aria-label="Interactive network graph"></canvas>
 <div class="fx"></div>
 
 <header>
@@ -136,7 +138,7 @@
 <div class="foot">Node = actor · Edge = relationship <br> Every edge carries a grade and a note<br> OSINT2026</div>
 
 <div id="panel">
-  <button id="pClose" aria-label="close">×</button>
+  <button id="pClose" type="button" aria-label="Close details panel">×</button>
   <div class="kicker" id="pKicker"></div>
   <h2 id="pTitle"></h2>
   <div class="note" id="pNote"></div>
@@ -2753,11 +2755,14 @@
 
   function fit(){
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    let visibleCount = 0;
     for (const n of nodes){
       if (n.hidden) continue;
+      visibleCount++;
       minX = Math.min(minX, n.x - 60); maxX = Math.max(maxX, n.x + 60);
       minY = Math.min(minY, n.y - 60); maxY = Math.max(maxY, n.y + 60);
     }
+    if (!visibleCount) return;
     const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
     const padX = SW < 760 ? 40 : 240;
     const padTop = SW < 760 ? 150 : 270;
@@ -2971,6 +2976,7 @@
 
   function openSources(){
     selected = null;
+    followTarget = null;
     pKicker.textContent = "External tools";
     pTitle.textContent = "Where this can be cross-checked";
     pNote.textContent = "Existing network maps, power databases, payment registers and document archives worth pulling into your tracker.";
@@ -2987,8 +2993,16 @@
     panel.classList.add("open");
   }
 
-  function closePanel(){ selected = null; walkHistory = []; panel.classList.remove("open"); }
+  function closePanel(){
+    selected = null;
+    followTarget = null;
+    walkHistory = [];
+    panel.classList.remove("open");
+  }
   document.getElementById("pClose").addEventListener("click", e => { e.stopPropagation(); closePanel(); });
+  window.addEventListener("keydown", e => {
+    if (e.key === "Escape" && panel.classList.contains("open")) closePanel();
+  });
 
   function touchDist(a, b){ return Math.hypot(a.x - b.x, a.y - b.y); }
 
@@ -3102,6 +3116,7 @@
   for (const key in LANES){
     const L = LANES[key];
     const b = document.createElement("button");
+    b.type = "button";
     b.className = "chip on";
     b.innerHTML = `<span class="dot" style="background:${L.color}"></span>${L.label}`;
     b.addEventListener("click", () => {
@@ -3115,6 +3130,7 @@
   }
 
   const bNone = document.createElement("button");
+  bNone.type = "button";
   bNone.className = "chip act";
   bNone.textContent = "NONE";
   bNone.title = "Hide every lane; turn them on one by one";
@@ -3128,6 +3144,8 @@
 
   const search = document.createElement("input");
   search.id = "search";
+  search.type = "search";
+  search.setAttribute("aria-label", "Filter network nodes");
   search.placeholder = "filter nodes…";
   search.addEventListener("input", () => {
     const v = search.value.trim().toLowerCase();
@@ -3143,18 +3161,24 @@
   controls.appendChild(bSrc);
 
   const bLegend = document.createElement("button");
+  bLegend.type = "button";
   bLegend.className = "chip act";
   bLegend.textContent = "LEGEND";
-  bLegend.addEventListener("click", () => legend.classList.toggle("show"));
+  bLegend.addEventListener("click", () => {
+    const show = legend.classList.toggle("show");
+    bLegend.classList.toggle("on", show);
+  });
   controls.appendChild(bLegend);
 
   const bFit = document.createElement("button");
+  bFit.type = "button";
   bFit.className = "chip act";
   bFit.textContent = "FIT";
   bFit.addEventListener("click", fit);
   controls.appendChild(bFit);
 
   const bMoney = document.createElement("button");
+  bMoney.type = "button";
   bMoney.className = "chip act";
   bMoney.textContent = "$ ONLY";
   bMoney.title = "Show only money/capital edges";
@@ -3165,6 +3189,7 @@
   controls.appendChild(bMoney);
 
   const bReset = document.createElement("button");
+  bReset.type = "button";
   bReset.className = "chip act";
   bReset.textContent = "RESET";
   bReset.addEventListener("click", () => {
@@ -3172,9 +3197,12 @@
     for (const n of nodes) n.hidden = false;
     for (const k in laneButtons) laneButtons[k].classList.add("on");
     moneyOnly = false;
+    searchSet = null;
+    search.value = "";
     bMoney.classList.remove("on");
+    bLegend.classList.remove("on");
+    legend.classList.remove("show");
     walkHistory = [];
-    document.querySelectorAll(".chip").forEach(el => el.classList.add("on"));
     for (let i = 0; i < 260; i++) tick();
     fit(); closePanel();
   });
