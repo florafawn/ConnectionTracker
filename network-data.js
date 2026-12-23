@@ -324,7 +324,7 @@ window.NETWORK_DATA = (() => {
      note:"China-linked operating network. Graphika: in 2026 it amplified policy debates (data-center power costs, tariffs) and harassed South Dakota legislators over a COVID-compensation resolution — not candidate-targeted."},
     {id:"portalkombat", name:"Portal Kombat", lane:"influence", r:11,
      note:"Pro-Kremlin website network; Graphika found sites linked to it sharing material about US travel and ticket restrictions around the 2026 World Cup."},
-    {id:"midterms2026", name:"2026 US midterms", lane:"influence", r:12,
+    {id:"influence_midterms2026", name:"2026 US midterms", lane:"influence", r:12,
      note:"The target: foreign influence operations in the 2026 US election environment (Graphika)."},
 
     {id:"dialog", name:"Dialog", lane:"dialog", r:19,
@@ -606,10 +606,10 @@ window.NETWORK_DATA = (() => {
     {s:"deripaska", t:"trump", type:"money", grade:"reported", label:"Pandora Papers: Kremlin-linked cash via an Albanian right-wing party paid a Trump fixer (FTM)"},
     {s:"cta_registry", t:"trump", type:"legal", grade:"reported", label:"Treasury announced (Aug 2026) it would destroy the shell-company ownership registry and its data"},
 
-    {s:"matryoshka", t:"midterms2026", type:"event", grade:"reported", label:"Fake videos targeting nine people incl. Democratic Senate candidates (Graphika, Sep 2026)"},
-    {s:"doppelganger", t:"midterms2026", type:"event", grade:"reported", label:"Fake accounts and bots pushing fabricated news around US elections (Alethea, Oct 2026)"},
-    {s:"spamouflage", t:"midterms2026", type:"event", grade:"reported", label:"Amplified policy debates; not candidate-targeted (Graphika)"},
-    {s:"portalkombat", t:"midterms2026", type:"event", grade:"reported", label:"Pro-Kremlin sites shared World Cup travel-restriction material (Graphika)"},
+    {s:"matryoshka", t:"influence_midterms2026", type:"event", grade:"reported", label:"Fake videos targeting nine people incl. Democratic Senate candidates (Graphika, Sep 2026)"},
+    {s:"doppelganger", t:"influence_midterms2026", type:"event", grade:"reported", label:"Fake accounts and bots pushing fabricated news around US elections (Alethea, Oct 2026)"},
+    {s:"spamouflage", t:"influence_midterms2026", type:"event", grade:"reported", label:"Amplified policy debates; not candidate-targeted (Graphika)"},
+    {s:"portalkombat", t:"influence_midterms2026", type:"event", grade:"reported", label:"Pro-Kremlin sites shared World Cup travel-restriction material (Graphika)"},
     {s:"matryoshka", t:"trump", type:"social", grade:"alleged", label:"Graphika note: Russian-run accounts reportedly active in MAGA X communities"},
 
     {s:"inaugural", t:"trump", type:"money", grade:"documented", label:"$239M inaugural fund, more than double the prior record"},
@@ -1276,6 +1276,7 @@ window.NETWORK_DATA = (() => {
     {s:"fcc_carr", t:"defamation_suits", type:"legal", grade:"documented", label:"Regulator and litigation as complementary pressures"},
     {s:"fcc_carr", t:"licensing_threat", type:"legal", grade:"documented", label:"Explicit licence-review rhetoric"},
     {s:"universities", t:"immig_speech", type:"legal", grade:"documented", label:"Fiscal coercion extends to speech-based removal"},
+    {s:"college_board_gifts", t:"universities", type:"legal", grade:"documented", label:"Brown, Penn and Harvard agreements restored funding with oversight and speech concessions"},
     {s:"presshostile", t:"maga_media", type:"social", grade:"documented", label:"Favoured pipeline rewards loyal media"},
 
     /* election machinery */
@@ -1440,6 +1441,7 @@ window.NETWORK_DATA = (() => {
     {s:"kirk", t:"trump", type:"social", grade:"documented", label:"Close ally; assassination Sept 2025"},
 
     /* paramilitary wiring */
+    {s:"luckey", t:"anduril", type:"appoint", grade:"documented", label:"Founder"},
     {s:"anduril", t:"ice_expansion", type:"money", grade:"documented", label:"Border-surveillance contracts"},
     {s:"clearview", t:"ice_expansion", type:"money", grade:"reported", label:"Facial-recognition for enforcement"},
     {s:"paragon", t:"presshostile", type:"legal", grade:"documented", label:"Spyware targeting journalists revealed"},
@@ -1653,7 +1655,7 @@ window.NETWORK_DATA = (() => {
     {s:"paxton_impeach", t:"paxton", type:"legal", grade:"documented", label:"Impeached, then acquitted by party line"},
     {s:"fl_supremect", t:"desantis", type:"appoint", grade:"documented", label:"Remade by his appointments"},
     {s:"wi_supremect", t:"uihlein", type:"money", grade:"documented", label:"Record outside spending in the court race (Uihlein-family grants track the spend)"},
-    {s:"sos_machine", t:"election_admin", type:"legal", grade:"documented", label:"Model bills feeding the suppression toolkit"},
+    {s:"sos_machine", t:"votersuppress", type:"legal", grade:"documented", label:"Model bills feeding the suppression toolkit"},
     {s:"sos_machine", t:"heritage", type:"social", grade:"documented", label:"Heritage Action recruits and drafts"},
 
     /* corridors */
