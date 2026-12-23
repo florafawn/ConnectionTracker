@@ -153,6 +153,7 @@
   <div><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" stroke="#7de0ff" stroke-width="1.6"/></svg>appointment / office</div>
   <div><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" stroke="#ff8a3d" stroke-width="1.6"/></svg>legal / court record</div>
   <div><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" stroke="#7fa6b8" stroke-width="1.6"/></svg>social / familial</div>
+  <div><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" stroke="#ff3ea5" stroke-width="1.6"/></svg>event / activity</div>
   <div style="margin-top:5px"><b>EVIDENCE GRADE</b></div>
   <div><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" stroke="#c9d6e5" stroke-width="1.6"/></svg>documented</div>
   <div><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" stroke="#c9d6e5" stroke-width="1.6" stroke-dasharray="6 4"/></svg>reported</div>
@@ -362,6 +363,7 @@
       neighborIds.add(focus.id);
       for (const l of links){
         if (l.a.hidden || l.b.hidden) continue;
+        if (moneyOnly && l.type !== "money") continue;
         if (l.a === focus) neighborIds.add(l.b.id);
         if (l.b === focus) neighborIds.add(l.a.id);
       }
@@ -370,6 +372,7 @@
     ctx.textAlign = "center";
     ctx.font = `${11/k}px ui-monospace, monospace`;
     for (const key in LANES){
+      if (!laneVisible[key]) continue;
       const L = LANES[key];
       const lx = L.ax * WORLD_W, ly = L.ay * WORLD_H - 118;
       const tw = ctx.measureText(L.label).width;
@@ -467,6 +470,9 @@
 
   function openPanel(n, push = true){
     selected = n;
+    hovered = null;
+    const selectedIndex = nodes.filter(node => !node.hidden).indexOf(n);
+    if (selectedIndex !== -1) keyboardIndex = selectedIndex;
     followTarget = n;   // camera eases to the highlighted node; cancels on manual pan/zoom
     followScreenY = SW < 760 ? SH * 0.23 : SH / 2;
     followUntil = performance.now() + 1200;
@@ -790,7 +796,11 @@
   search.placeholder = "filter nodes…";
   search.addEventListener("input", () => {
     const v = search.value.trim().toLowerCase();
-    if (v.length < 2){ searchSet = null; return; }
+    if (v.length < 2){
+      searchSet = null;
+      graphStatus.textContent = v ? "Enter at least 2 characters to search." : "Search cleared.";
+      return;
+    }
     const matchingIds = new Set(nodes.filter(n =>
       n.name.toLowerCase().includes(v) ||
       n.note.toLowerCase().includes(v) ||
