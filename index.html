@@ -304,6 +304,26 @@
   let pressedNode = null;
   let keyboardIndex = 0;
 
+  function getAvailableNodes(){
+    return nodes.filter(n => !n.hidden && (!searchSet || searchSet.has(n.id)));
+  }
+
+  function syncKeyboardSelection(available = getAvailableNodes()){
+    if (!available.length){
+      keyboardIndex = 0;
+      hovered = null;
+      return;
+    }
+    for (const active of [hovered, selected]){
+      const activeIndex = active ? available.indexOf(active) : -1;
+      if (activeIndex !== -1){
+        keyboardIndex = activeIndex;
+        return;
+      }
+    }
+    keyboardIndex = ((keyboardIndex % available.length) + available.length) % available.length;
+  }
+
   function resize(){
     const vv = window.visualViewport;
     SW = Math.round(vv ? vv.width : window.innerWidth);
@@ -406,7 +426,8 @@
     cam.k = Math.max(cam.k, 0.9);
     cam.x += (n.x - cam.x) * 0.35;
     cam.y += (n.y - cam.y) * 0.35;
-    graphStatus.textContent = `${n.name}, keyboard selection ${keyboardIndex + 1}. Press Enter for details.`;
+    const available = getAvailableNodes();
+    graphStatus.textContent = `${n.name}, keyboard selection ${keyboardIndex + 1} of ${available.length}. Press Enter for details.`;
   }
 
   let t = 0;
@@ -546,7 +567,7 @@
   function openPanel(n, push = true){
     selected = n;
     hovered = null;
-    const selectedIndex = nodes.filter(node => !node.hidden).indexOf(n);
+    const selectedIndex = getAvailableNodes().indexOf(n);
     if (selectedIndex !== -1) keyboardIndex = selectedIndex;
     followTarget = n;   // camera eases to the highlighted node; cancels on manual pan/zoom
     followScreenY = SW < 760 ? SH * 0.23 : SH / 2;
@@ -681,17 +702,34 @@
     followTarget = null;
     walkHistory = [];
     panel.classList.remove("open");
+    syncKeyboardSelection();
     graphStatus.textContent = "Details panel closed.";
   }
   document.getElementById("pClose").addEventListener("click", e => { e.stopPropagation(); closePanel(); });
   window.addEventListener("keydown", e => {
     if (e.key === "Escape" && panel.classList.contains("open")) closePanel();
   });
+  pRels.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!["ArrowRight","ArrowLeft","ArrowDown","ArrowUp","Home","End"].includes(e.key)) return;
+    const items = [...pRels.querySelectorAll('a[href], [tabindex="0"]')];
+    if (!items.length) return;
+    const current = items.indexOf(document.activeElement);
+    let next = current;
+    if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = items.length - 1;
+    else if (current === -1) next = ["ArrowRight","ArrowDown"].includes(e.key) ? 0 : items.length - 1;
+    else next = (current + (["ArrowRight","ArrowDown"].includes(e.key) ? 1 : -1) + items.length) % items.length;
+    e.preventDefault();
+    items[next].focus();
+  });
   canvas.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (!["ArrowRight","ArrowLeft","ArrowDown","ArrowUp","Enter","Home","End"].includes(e.key)) return;
     e.preventDefault();
-    const available = nodes.filter(n => !n.hidden);
+    const available = getAvailableNodes();
     if (!available.length) return;
+    syncKeyboardSelection(available);
     if (e.key === "Enter"){
       openPanel(available[keyboardIndex % available.length]);
       return;
@@ -848,6 +886,7 @@
       b.setAttribute("aria-pressed", laneVisible[key] ? "true" : "false");
       for (const n of nodes) if (n.lane === key) n.hidden = !laneVisible[key];
       if (selected && selected.hidden) closePanel();
+      syncKeyboardSelection();
       updateGraphStats();
     });
     laneButtons[key] = b;
@@ -868,6 +907,7 @@
       laneButtons[k].setAttribute("aria-pressed", "false");
     }
     closePanel();
+    syncKeyboardSelection();
     updateGraphStats();
   });
   controls.appendChild(bNone);
@@ -881,6 +921,7 @@
     const v = search.value.trim().toLowerCase();
     if (v.length < 2){
       searchSet = null;
+      syncKeyboardSelection();
       graphStatus.textContent = v ? "Enter at least 2 characters to search." : "Search cleared.";
       return;
     }
@@ -896,6 +937,7 @@
       }
     }
     searchSet = matchingIds;
+    syncKeyboardSelection();
     fitMatches();
     graphStatus.textContent = `${matchingIds.size} node${matchingIds.size===1?"":"s"} match "${search.value.trim()}".`;
   });
@@ -984,7 +1026,7 @@
     legend.classList.remove("show");
     walkHistory = [];
     if (!reduceMotion) for (let i = 0; i < 260; i++) tick();
-    fit(); closePanel(); updateGraphStats();
+    fit(); closePanel(); syncKeyboardSelection(); updateGraphStats();
   });
   controls.appendChild(bReset);
 
