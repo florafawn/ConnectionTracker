@@ -25,6 +25,7 @@
     display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;
     background:linear-gradient(180deg, rgba(5,6,10,.98) 0%, rgba(5,6,10,.93) 70%, rgba(5,6,10,0) 100%);
     pointer-events:none;}
+  #menuBtn{display:none; pointer-events:auto}
   .brand{display:flex; flex-direction:column; gap:3px; align-self:flex-start; pointer-events:auto}
   .brand h1{margin:0; font-size:15px; letter-spacing:.42em; font-weight:600; color:#e9f1ff}
   .brand p{margin:0; font-size:10.5px; letter-spacing:.05em; color:var(--dim)}
@@ -87,21 +88,35 @@
         letter-spacing:.05em; text-align:right; line-height:1.6; max-width:340px}
 
   @media (max-width: 760px){
-    header{padding:8px 10px 6px; gap:6px}
+    html,body{width:100%; height:100%; height:100dvh}
+    header{padding:calc(8px + env(safe-area-inset-top)) 10px 6px; gap:6px;
+      align-items:flex-start; background:rgba(5,6,10,.78)}
     .brand h1{font-size:12px; letter-spacing:.3em}
     .brand p{display:none}
-    .controls{max-width:100%; width:100%; margin-left:0; gap:4px; flex-wrap:wrap}
-    .chip{font-size:8.5px; padding:5px 7px; letter-spacing:.06em}
-    #search{width:100%; order:90; padding:6px 8px; font-size:11px}
+    #menuBtn{display:block; flex:none; margin-left:auto; min-width:44px; width:44px; height:44px;
+      align-self:flex-start; border-color:rgba(255,255,255,.24); font-size:10px}
+    .controls{display:none; position:fixed; z-index:7; top:calc(58px + env(safe-area-inset-top));
+      left:8px; right:8px; max-width:none; width:auto; max-height:62vh; max-height:62dvh;
+      margin:0; padding:8px; gap:6px; overflow-y:auto; overscroll-behavior:contain;
+      background:rgba(8,11,17,.98); border:1px solid rgba(255,255,255,.15); border-radius:8px;
+      box-shadow:0 12px 30px rgba(0,0,0,.55); -webkit-overflow-scrolling:touch}
+    .controls.open{display:flex}
+    .chip{font-size:10px; min-height:44px; padding:9px 8px; letter-spacing:.04em;
+      flex:1 1 calc(50% - 6px); text-align:left}
+    #search{width:100%; flex:1 0 100%; order:-1; min-height:44px; padding:10px 12px;
+      font-size:16px}
     .legend{display:none; left:8px; right:8px; bottom:34px; font-size:8.5px}
     .legend.show{display:block}
     .foot{display:none}
     #panel{
       top:auto; left:0; right:0; bottom:0; width:auto; max-height:56vh;
-      border-radius:10px 10px 0 0; padding:14px 14px calc(16px + env(safe-area-inset-bottom)) 14px;
+      max-height:56dvh;
+      border-radius:12px 12px 0 0; padding:14px 14px calc(16px + env(safe-area-inset-bottom)) 14px;
       transform:translateY(12px); border-left:none; border-right:none; border-bottom:none;
     }
     #panel.open{transform:none}
+    #pClose{width:44px; height:44px; top:6px; right:7px; font-size:18px}
+    #panel h2{padding-right:52px}
     #panel h2{font-size:14px}
     #panel .row{padding:9px 0}
     #panel .row .nm{font-size:12px}
@@ -118,6 +133,7 @@
     <h1>THE NETWORK</h1>
     <p>Drag to pan, scroll to zoom, click any node for more info</p>
   </div>
+  <button id="menuBtn" class="chip" type="button" aria-label="Open controls" aria-expanded="false">MENU</button>
   <div class="controls" id="controls"></div>
 </header>
 
@@ -2685,6 +2701,7 @@
   const cam = { x: WORLD_W/2, y: WORLD_H/2, k: 0.6 };
   let selected = null, hovered = null;
   let followTarget = null, followUntil = 0;
+  let followScreenY = 0;
   let walkHistory = [];      // stack of nodes visited via openPanel
   let moneyOnly = false;     // money-edge-only filter mode
   let dragging = null, dragOffset = {x:0,y:0};
@@ -2696,7 +2713,9 @@
   let pressedNode = null;
 
   function resize(){
-    SW = window.innerWidth; SH = window.innerHeight;
+    const vv = window.visualViewport;
+    SW = Math.round(vv ? vv.width : window.innerWidth);
+    SH = Math.round(vv ? vv.height : window.innerHeight);
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(SW * DPR); canvas.height = Math.round(SH * DPR);
     canvas.style.width = SW + "px"; canvas.style.height = SH + "px";
@@ -2765,7 +2784,7 @@
     if (!visibleCount) return;
     const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
     const padX = SW < 760 ? 40 : 240;
-    const padTop = SW < 760 ? 150 : 270;
+    const padTop = SW < 760 ? 84 : 270;
     cam.k = Math.min((SW - padX)/bw, (SH - padTop)/bh);
     cam.k = Math.max(0.18, Math.min(1.4, cam.k));
     cam.x = (minX + maxX)/2;
@@ -2906,6 +2925,7 @@
   function openPanel(n, push = true){
     selected = n;
     followTarget = n;   // camera eases to the highlighted node; cancels on manual pan/zoom
+    followScreenY = SW < 760 ? SH * 0.23 : SH / 2;
     followUntil = performance.now() + 1200;
     if (push){
       // truncate any forward history when starting a new branch
@@ -3007,6 +3027,7 @@
   function touchDist(a, b){ return Math.hypot(a.x - b.x, a.y - b.y); }
 
   canvas.addEventListener("pointerdown", e => {
+    if (SW < 760) closeMobileMenu();
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
 
@@ -3110,8 +3131,24 @@
   }, { passive:false });
 
   window.addEventListener("resize", () => { resize(); });
+  if (window.visualViewport){
+    window.visualViewport.addEventListener("resize", resize);
+  }
 
   const controls = document.getElementById("controls");
+  const menuBtn = document.getElementById("menuBtn");
+  function closeMobileMenu(){
+    controls.classList.remove("open");
+    menuBtn.classList.remove("on");
+    menuBtn.setAttribute("aria-expanded", "false");
+    menuBtn.setAttribute("aria-label", "Open controls");
+  }
+  menuBtn.addEventListener("click", () => {
+    const open = controls.classList.toggle("open");
+    menuBtn.classList.toggle("on", open);
+    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    menuBtn.setAttribute("aria-label", open ? "Close controls" : "Open controls");
+  });
   const laneButtons = {};   // lane-key -> button element
   for (const key in LANES){
     const L = LANES[key];
@@ -3220,7 +3257,8 @@
       const tk = cam.k < kMin ? kMin : cam.k;
       const ease = 0.14;
       cam.x += (tx - cam.x) * ease;
-      cam.y += (ty - cam.y) * ease;
+      const targetCamY = ty - (followScreenY - SH/2)/cam.k;
+      cam.y += (targetCamY - cam.y) * ease;
       cam.k += (tk - cam.k) * ease * 0.7;
       if (performance.now() > followUntil &&
           Math.hypot(tx - cam.x, ty - cam.y) < 4){
