@@ -661,7 +661,14 @@ window.NETWORK_DATA = (() => {
     {s:"dialog", t:"kushner", type:"social", grade:"reported", label:"Named on the directory"},
     {s:"bessent", t:"trump", type:"appoint", grade:"documented", label:"US Treasury Secretary"},
     {s:"driscoll", t:"trump", type:"appoint", grade:"documented", label:"US Army Secretary"},
-    {s:"grynkewich", t:"driscoll", type:"social", grade:"reported", label:"Both on the Dialog list — NATO's top general and the Army Secretary in the same room"}
+    {s:"grynkewich", t:"driscoll", type:"social", grade:"reported", label:"Both on the Dialog list — NATO's top general and the Army Secretary in the same room"},
+
+    /* --- missing-node connections (addendum v6) --- */
+    {s:"czechpass", t:"cyprus", type:"money", grade:"documented", label:"Cyprus investment-citizenship programme and the wider golden-passport market"},
+    {s:"czechpass", t:"dubaix", type:"money", grade:"reported", label:"Investment-citizenship conduits can route sanctioned and politically-exposed wealth into Dubai real estate"},
+    {s:"salesforce_gov", t:"dhs_social_media", type:"money", grade:"documented", label:"Agency CRM and case-management contracts across DHS components"},
+    {s:"adobe_sign_gov", t:"dhs_social_media", type:"money", grade:"reported", label:"Electronic forms and signatures used in enforcement and immigration workflows"},
+    {s:"draghos", t:"smartcity_sensors", type:"appoint", grade:"documented", label:"Industrial-control and infrastructure-monitoring systems within the connected-state technology stack"}
     
   ];
 
