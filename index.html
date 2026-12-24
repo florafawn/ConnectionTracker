@@ -927,6 +927,20 @@
   }
 
   const controls = document.getElementById("controls");
+
+  // Let a plain mouse wheel scroll the one-row control strip horizontally.
+  controls.addEventListener("wheel", e => {
+    if (controls.classList.contains("wrapped")) return;
+    if (controls.scrollWidth <= controls.clientWidth) return;
+    // Horizontal wheel gestures (trackpad two-finger) already work natively.
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    // Shift+wheel is the browser's own horizontal scroll; leave it alone.
+    if (e.shiftKey) return;
+    if (!e.deltaY) return;
+    e.preventDefault();
+    controls.scrollLeft += e.deltaY;
+  }, { passive:false });
+
   const menuBtn = document.getElementById("menuBtn");
   function closeMobileMenu(){
     controls.classList.remove("open");
