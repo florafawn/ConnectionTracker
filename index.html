@@ -1035,6 +1035,7 @@
     graphStatus.textContent = `${matchingIds.size} node${matchingIds.size===1?"":"s"} match "${search.value.trim()}".`;
   });
   controls.appendChild(search);
+  // Moved directly after the settings button once it is created below.
 
   const bSrc = document.createElement("button");
   bSrc.type = "button";
@@ -1135,6 +1136,7 @@
   settingsButton.setAttribute("aria-haspopup", "dialog");
   settingsButton.setAttribute("aria-expanded", "false");
   controls.prepend(settingsButton);
+  controls.insertBefore(search, settingsButton.nextSibling);
 
   const settingsPanel = document.getElementById("settingsPanel");
   const settingsClose = document.getElementById("settingsClose");
