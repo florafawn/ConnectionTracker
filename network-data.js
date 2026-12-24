@@ -950,7 +950,7 @@ window.NETWORK_DATA = (() => {
      note:"Witkoff: Middle East envoy while co-founding World Liberty Financial with his son — a $2B Emirati placement into the family's own coin, and the UAE chip framework landing about two months after the World Liberty deal. Reported business/diplomatic alliance with Sheikh Tahnoon, whose G42 sits inside both deals."},
     {id:"kushner_coi", name:"Affinity fee stream", lane:"gulf", r:13,
      note:"Senate Finance: at least $112M in fees since 2021 and ~$137M from the PIF alone by Aug 2026, with roughly 99% of Affinity's ~$6.16B AUM foreign and no profits returned as of July. The envoy's family firm is financed by the governments he deals with."},
-    {id:"trusts_divest", name:'"Divestiture" into trusts', lane:"admin", r:12,
+    {id:"trusts_divest", name:"Divestiture into trusts", lane:"admin", r:12,
      note:"Democracy Defenders Fund (Dec 2026): Lutnick's Cantor stake moved into trusts for his children — the report argues this does not disentangle his interests, and that Commerce authorities were used in ways favouring Cantor and its clients. Lawmakers probing whether AI chip export decisions benefited the family firm."},
     {id:"enforcement_gap", name:"Enforcement-for-donors pattern", lane:"donors", r:13,
      note:"Public Citizen (via Axios, 25 Mar 2026): 159 federal enforcement actions cancelled against 166 companies in 2025; 30+ of those companies donated to the inauguration or the White House ballroom. Correlation is strong."},

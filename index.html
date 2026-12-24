@@ -223,6 +223,28 @@
 
   const { LANES, EDGE_COLORS, NODES, LINKS, SOURCES } = window.NETWORK_DATA;
 
+  // Fallback lane so a node whose lane has no LANES entry still paints instead of throwing.
+  const FALLBACK_LANE = { label:"UNASSIGNED", color:"#7f93a8", ax:0.5, ay:0.5 };
+  // Pre-parsed rgb triples so draw() never re-parses hex strings per frame.
+  const RGB = new Map();
+  function rgbOf(hex){
+    let v = RGB.get(hex);
+    if (!v){
+      const h = String(hex || "#7f93a8").replace("#", "");
+      const r = parseInt(h.substring(0,2),16), g = parseInt(h.substring(2,4),16), b = parseInt(h.substring(4,6),16);
+      v = [isNaN(r)?0:r, isNaN(g)?0:g, isNaN(b)?0:b];
+      RGB.set(hex, v);
+    }
+    return v;
+  }
+  function hexA(hex, a){
+    const v = rgbOf(hex);
+    return `rgba(${v[0]},${v[1]},${v[2]},${a})`;
+  }
+  function laneOf(n){
+    return LANES[n.lane] || FALLBACK_LANE;
+  }
+
   const canvas = document.getElementById("c");
   const ctx = canvas.getContext("2d");
   if (!ctx){
@@ -260,7 +282,7 @@
   const nodes = NODES.map(n => ({
     ...n, x:0, y:0, vx:0, vy:0, fx:0, fy:0, hidden:false,
     phase: Math.random()*Math.PI*2,
-    ax: LANES[n.lane].ax * WORLD_W, ay: LANES[n.lane].ay * WORLD_H
+    ax: laneOf(n).ax * WORLD_W, ay: laneOf(n).ay * WORLD_H
   }));
   const byId = new Map(nodes.map(n => [n.id, n]));
   const links = LINKS.map(l => ({ ...l, a: byId.get(l.s), b: byId.get(l.t) })).filter(l => l.a && l.b);
@@ -268,8 +290,11 @@
   for (const n of nodes) n._deg = 0;
   for (const l of links){ l.a._deg++; l.b._deg++; }
   const laneVisible = {};
+  // Seed from the lanes actually present in the data, not just the ones declared in LANES.
+  for (const n of nodes) laneVisible[n.lane] = true;
   for (const k in LANES) laneVisible[k] = true;
 
+  // Participants-only: drop links whose endpoints don't exist, and collapse exact duplicates.
   const invalidNodes = nodes.filter(n => !LANES[n.lane]);
   const missingLinks = LINKS.filter(l => !byId.has(l.s) || !byId.has(l.t));
   const duplicateIds = [...new Set(nodes.map(n => n.id).filter((id, i, ids) => ids.indexOf(id) !== i))];
@@ -333,21 +358,46 @@
     canvas.style.width = SW + "px"; canvas.style.height = SH + "px";
   }
 
+  // Spatial grid for the O(n^2) repulsion pass: only check pairs in neighbouring cells.
+  const CELL = 260;
+  const grid = new Map();
+  const order = new Map();
+  function cellKey(cx, cy){ return cx + "|" + cy; }
+  function rebuildGrid(live){
+    grid.clear(); order.clear();
+    for (let i = 0; i < live.length; i++){
+      const n = live[i];
+      order.set(n, i);
+      const key = cellKey(Math.floor(n.x / CELL), Math.floor(n.y / CELL));
+      let bucket = grid.get(key);
+      if (!bucket){ bucket = []; grid.set(key, bucket); }
+      bucket.push(n);
+    }
+  }
+
   function tick(){
     const live = nodes.filter(n => !n.hidden);
     for (const n of live){ n.fx = 0; n.fy = 0; }
 
-    for (let i = 0; i < live.length; i++){
-      for (let j = i + 1; j < live.length; j++){
-        const a = live[i], b = live[j];
-        let dx = b.x - a.x, dy = b.y - a.y;
-        let d2 = dx*dx + dy*dy;
-        if (d2 < 1) d2 = 1;
-        const d = Math.sqrt(d2);
-        const rep = 9500 / d2;
-        const ux = dx / d, uy = dy / d;
-        a.fx -= ux * rep; a.fy -= uy * rep;
-        b.fx += ux * rep; b.fy += uy * rep;
+    rebuildGrid(live);
+    for (const n of live){
+      const cx = Math.floor(n.x / CELL), cy = Math.floor(n.y / CELL);
+      for (let ox = -1; ox <= 1; ox++){
+        for (let oy = -1; oy <= 1; oy++){
+          const bucket = grid.get(cellKey(cx + ox, cy + oy));
+          if (!bucket) continue;
+          for (const other of bucket){
+            if (other === n || order.get(other) < order.get(n)) continue;
+            let dx = other.x - n.x, dy = other.y - n.y;
+            let d2 = dx*dx + dy*dy;
+            if (d2 < 1) d2 = 1;
+            const d = Math.sqrt(d2);
+            const rep = 9500 / d2;
+            const ux = dx / d, uy = dy / d;
+            n.fx -= ux * rep; n.fy -= uy * rep;
+            other.fx += ux * rep; other.fy += uy * rep;
+          }
+        }
       }
     }
 
@@ -431,10 +481,30 @@
   }
 
   let t = 0;
-  function hexA(hex, a){
-    const h = hex.replace("#", "");
-    const r = parseInt(h.substring(0,2),16), g = parseInt(h.substring(2,4),16), b = parseInt(h.substring(4,6),16);
-    return `rgba(${r},${g},${b},${a})`;
+
+  // Per-node glow gradients are cached and rebuilt only when radius/colour actually change.
+  const glowCache = new Map();
+  let lastFrame = performance.now();
+  function glowFor(n, L, rr, alpha){
+    // keyed on lane colour so the cache stays small and shared across nodes of the same lane
+    const key = `${L.color}${Math.round(rr)}${alpha.toFixed(2)}`;
+    let g = glowCache.get(key);
+    if (!g){
+      g = ctx.createRadialGradient(0, 0, rr*0.4, 0, 0, rr*3.1);
+      g.addColorStop(0, hexA(L.color, 0.28*alpha));
+      g.addColorStop(1, hexA(L.color, 0));
+      if (glowCache.size > 4000) glowCache.clear();
+      glowCache.set(key, g);
+    }
+    return g;
+  }
+
+  // Measured text widths reuse unless the string changes.
+  const textWidths = new Map();
+  function textWidth(s){
+    let w = textWidths.get(s);
+    if (w === undefined){ w = ctx.measureText(s).width; textWidths.set(s, w); }
+    return w;
   }
 
   function draw(){
@@ -471,7 +541,7 @@
       if (!laneVisible[key]) continue;
       const L = LANES[key];
       const lx = L.ax * WORLD_W, ly = L.ay * WORLD_H - 118;
-      const tw = ctx.measureText(L.label).width;
+      const tw = textWidth(L.label);
       ctx.fillStyle = "rgba(5,6,10,.85)";
       ctx.fillRect(lx - tw/2 - 6/k, ly - 12/k, tw + 12/k, 16/k);
       ctx.fillStyle = L.color + "cc";
@@ -497,7 +567,7 @@
         const mx = (l.a.x + l.b.x)/2, my = (l.a.y + l.b.y)/2;
         ctx.font = (9/k) + "px ui-monospace, monospace";
         ctx.textAlign = "center";
-        const tw = ctx.measureText(l.date).width;
+        const tw = textWidth(l.date);
         ctx.fillStyle = "rgba(5,6,10,.82)";
         ctx.fillRect(mx - tw/2 - 3/k, my - 7/k, tw + 6/k, 12/k);
         ctx.fillStyle = "rgba(190,205,220,.85)";
@@ -517,16 +587,16 @@
       const degBump = n._deg ? Math.min(1 + n._deg * 0.012, 1.45) : 1;
       const rr = n.r * degBump;
 
-      const L = LANES[n.lane];
+      const L = laneOf(n);
       const pulse = reduceMotion ? 1 : 1 + Math.sin(t * 0.0016 + n.phase) * 0.055;
 
-      const grd = ctx.createRadialGradient(n.x, n.y, rr*0.4, n.x, n.y, rr*3.1);
-      grd.addColorStop(0, hexA(L.color, 0.28*alpha));
-      grd.addColorStop(1, hexA(L.color, 0));
-      ctx.fillStyle = grd;
+      ctx.save();
+      ctx.translate(n.x, n.y);
+      ctx.fillStyle = glowFor(n, L, rr, alpha);
       ctx.beginPath();
-      ctx.arc(n.x, n.y, rr*3.1, 0, Math.PI*2);
+      ctx.arc(0, 0, rr*3.1, 0, Math.PI*2);
       ctx.fill();
+      ctx.restore();
 
       ctx.beginPath();
       ctx.arc(n.x, n.y, rr*pulse, 0, Math.PI*2);
@@ -576,7 +646,7 @@
       if (walkHistory[walkHistory.length-1] !== n) walkHistory.push(n);
     }
     pRelH.textContent = "Connections";
-    pKicker.textContent = LANES[n.lane].label + " · node";
+    pKicker.textContent = laneOf(n).label + " · node";
     pTitle.textContent = n.name;
     pNote.textContent = n.note;
 
@@ -707,7 +777,9 @@
   }
   document.getElementById("pClose").addEventListener("click", e => { e.stopPropagation(); closePanel(); });
   window.addEventListener("keydown", e => {
-    if (e.key === "Escape" && panel.classList.contains("open")) closePanel();
+    if (e.key !== "Escape") return;
+    if (!settingsPanel.hidden){ closeSettings(); settingsButton.focus(); }
+    else if (panel.classList.contains("open")) closePanel();
   });
   pRels.addEventListener("keydown", e => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -744,6 +816,7 @@
   function touchDist(a, b){ return Math.hypot(a.x - b.x, a.y - b.y); }
 
   canvas.addEventListener("pointerdown", e => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
     if (SW < 760) closeMobileMenu();
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
@@ -841,15 +914,21 @@
   canvas.addEventListener("wheel", e => {
     e.preventDefault();
     followTarget = null;    // manual interaction cancels camera follow
+    // Trackpad pinch sends wheel with ctrlKey and small deltas; clamp the per-event step.
+    const delta = e.ctrlKey
+      ? Math.max(-40, Math.min(40, e.deltaY))
+      : e.deltaY;
     const before = screenToWorld(e.clientX, e.clientY);
-    cam.k = Math.max(0.15, Math.min(3.4, cam.k * Math.exp(-e.deltaY * 0.0012)));
+    cam.k = Math.max(0.15, Math.min(3.4, cam.k * Math.exp(-delta * 0.0012)));
     const after = screenToWorld(e.clientX, e.clientY);
     cam.x += before.x - after.x; cam.y += before.y - after.y;
   }, { passive:false });
 
-  window.addEventListener("resize", () => { resize(); });
+  let resizeTimer = 0;
+  function scheduleResize(){ clearTimeout(resizeTimer); resizeTimer = setTimeout(resize, 60); }
+  window.addEventListener("resize", scheduleResize);
   if (window.visualViewport){
-    window.visualViewport.addEventListener("resize", resize);
+    window.visualViewport.addEventListener("resize", scheduleResize);
   }
 
   const controls = document.getElementById("controls");
@@ -871,7 +950,11 @@
     const visibleNodes = nodes.filter(n => !n.hidden).length;
     const visibleLinks = links.filter(l => !l.a.hidden && !l.b.hidden &&
       (!moneyOnly || l.type === "money")).length;
-    graphStats.innerHTML = `${visibleNodes} nodes · ${visibleLinks} edges<br>Node = actor · Edge = relationship`;
+    if (!graphStats.firstChild){
+      graphStats.textContent = `${visibleNodes} nodes · ${visibleLinks} edges`;
+    } else {
+      graphStats.firstChild.textContent = `${visibleNodes} nodes · ${visibleLinks} edges`;
+    }
   }
   for (const key in LANES){
     const L = LANES[key];
@@ -928,10 +1011,11 @@
     const matchingIds = new Set(nodes.filter(n =>
       n.name.toLowerCase().includes(v) ||
       n.note.toLowerCase().includes(v) ||
-      LANES[n.lane].label.toLowerCase().includes(v)
+      laneOf(n).label.toLowerCase().includes(v)
     ).map(n => n.id));
     for (const l of links){
-      if (l.label.toLowerCase().includes(v) || l.grade.includes(v) || l.type.includes(v)){
+      if (l.label.toLowerCase().includes(v) || l.grade.includes(v) || l.type.includes(v) ||
+          (l.date && l.date.toLowerCase().includes(v))){
         matchingIds.add(l.a.id);
         matchingIds.add(l.b.id);
       }
@@ -947,6 +1031,7 @@
   bSrc.type = "button";
   bSrc.className = "chip act2";
   bSrc.textContent = "SOURCES";
+  bSrc.title = "External tools and archives worth pulling into the tracker";
   bSrc.addEventListener("click", openSources);
   controls.appendChild(bSrc);
 
@@ -954,6 +1039,7 @@
   bLegend.type = "button";
   bLegend.className = "chip act";
   bLegend.textContent = "LEGEND";
+  bLegend.title = "Show the lane and edge-colour legend";
   bLegend.setAttribute("aria-pressed", "false");
   bLegend.addEventListener("click", () => {
     const show = legend.classList.toggle("show");
@@ -983,6 +1069,7 @@
   bFit.type = "button";
   bFit.className = "chip act";
   bFit.textContent = "FIT";
+  bFit.title = "Fit the whole network in view";
   bFit.addEventListener("click", fit);
   controls.appendChild(bFit);
 
@@ -1004,6 +1091,7 @@
   bReset.type = "button";
   bReset.className = "chip act";
   bReset.textContent = "RESET";
+  bReset.title = "Restore every lane and clear filters and search";
   bReset.addEventListener("click", () => {
     for (const k in laneVisible) laneVisible[k] = true;
     for (const n of nodes) n.hidden = false;
@@ -1100,20 +1188,32 @@
     applySettings();
     saveSettings();
   });
-  window.addEventListener("keydown", e => {
-    if (e.key === "Escape" && !settingsPanel.hidden){
-      closeSettings();
-      settingsButton.focus();
+  window.addEventListener("storage", e => {
+    if (e.key !== "network-settings" || !e.newValue) return;
+    try{
+      const saved = JSON.parse(e.newValue);
+      if (!saved) return;
+      if (saved.toolbarLayout === "scroll" || saved.toolbarLayout === "wrapped") toolbarLayout = saved.toolbarLayout;
+      if (typeof saved.reduceMotion === "boolean") reduceMotion = saved.reduceMotion;
+      if (typeof saved.showStats === "boolean") showStats = saved.showStats;
+      if (typeof saved.focusLabelsOnly === "boolean") focusLabelsOnly = saved.focusLabelsOnly;
+      applySettings();
+    } catch (error){
+      console.warn("Could not apply updated settings", error);
     }
   });
+
   applySettings();
 
   resize();
   fit();
   updateGraphStats();
-  (function loop(){
+  (function loop(now){
+    const dt = Math.max(1, now - lastFrame);
+    lastFrame = now;
     if (!reduceMotion) tick();
-    draw(); t += 16;
+    draw();
+    t += dt;
     if (followTarget){
       const n = followTarget;
       // ease camera to center the node, zoom in a touch if too far out
@@ -1131,7 +1231,7 @@
       }
     }
     requestAnimationFrame(loop);
-  })();
+  })(performance.now());
 })();
 </script>
 </body>
