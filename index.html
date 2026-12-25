@@ -1138,6 +1138,14 @@
   controls.prepend(settingsButton);
   controls.insertBefore(search, settingsButton.nextSibling);
 
+  // Order the action chips right after the search field: NONE, SOURCES, LEGEND,
+  // FOCUS LABELS, FIT, $ ONLY, RESET — ahead of the lane chips.
+  const afterSearch = [bNone, bSrc, bLegend, bFocusLabels, bFit, bMoney, bReset];
+  let prev = search;
+  for (const chip of afterSearch){
+    controls.insertBefore(chip, prev.nextSibling);
+    prev = chip;
+  }
   const settingsPanel = document.getElementById("settingsPanel");
   const settingsClose = document.getElementById("settingsClose");
   const settingMotion = document.getElementById("settingMotion");
