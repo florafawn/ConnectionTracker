@@ -2502,5 +2502,197 @@ window.NETWORK_DATA = (() => {
   );
   /* ============ end ADDENDUM v17 ============ */
 
+  /* ============ ADDENDUM v18 — THE UNSEEN LAYERS ========================= */
+  /* Domains most readers never connect to power: utility commissions,      */
+  /* state legislatures, insurance, pharmacy middlemen, agricultural        */
+  /* monopolies, housing, courts in race/class, and the private-equity      */
+  /* roll-up of civic infrastructure. Same grades as throughout:            */
+  /* documented = filings/hearings/on-the-record; reported = named outlets;*/
+  /* alleged = single-source or unverified.                                 */
+
+  LANES.utility  = {label:"UTILITIES / ENERGY CAPTURE", color:"#f59e0b", ax:0.68, ay:0.36};
+  LANES.insure   = {label:"INSURANCE / HEALTH MONEY",    color:"#14b8a6", ax:0.30, ay:0.62};
+  LANES.statepow = {label:"STATE LEGISLATURES",          color:"#4ade80", ax:0.16, ay:0.52};
+  LANES.agri     = {label:"FOOD / AGRI / WATER",         color:"#a3e635", ax:0.06, ay:0.72};
+  LANES.housing  = {label:"HOUSING / LAND",              color:"#fb7185", ax:0.44, ay:0.84};
+  LANES.rollup   = {label:"ROLL-UP / PRIVATE EQUITY",    color:"#c084fc", ax:0.58, ay:0.42};
+  LANES.data     = {label:"DATA BROKERS / IDENTITY",     color:"#60a5fa", ax:0.88, ay:0.60};
+
+  NODES.push(
+    /* --- UTILITY & ENERGY REGULATORY CAPTURE --- */
+    {id:"utility_key", name:"Regulated-utility model", lane:"utility", r:13,
+     note:"The 'guaranteed monopoly' bargain: state regulators grant a protected service territory and a statutory rate of return in exchange for oversight. The oversight is where capture lives: in 2024-25 state commissions repeatedly approved rate increases over staff recommendation while the same utilities funded the commissioners' campaigns and boards (documented rate cases, reported reporting). Cross-ref: unitary, capture_hub."},
+    {id:"puc_capture", name:"Public utility commission capture", lane:"utility", r:12,
+     note:"State PUCs set rates, approve mergers and decide who bears wildfire or storm costs. Reports across the West show commissioners drawn from utility ranks and utilities funding 'independent' studies used to justify rates (reported). The public pays through bills; the regulator is the counterweight that is supposed to stop it."},
+    {id:"data_center_grid", name:"Data-centre grid subsidy", lane:"utility", r:12,
+     note:"Hyperscaler AI data centres share power with ratepayers: special tariff structures and long-term purchase agreements mean residential customers absorb infrastructure costs while companies receive tax breaks (reported across states, 2025-26). Cross-ref: grid_ai, stargate."},
+    {id:"ratepayer_bill", name:"Ratepayer burden", lane:"utility", r:11,
+     note:"The downstream node: where the deal lands. Fixed-charge increases, storm-cost recovery riders, and special large-load tariffs — the quiet way capital is transferred from households to utilities and their largest customers (documented filings; reported analysis)."},
+    {id:"wildfire_cost", name:"Wildfire cost socialisation", lane:"utility", r:11,
+     note:"After catastrophic fires, utility liability is capped and moved to a state fund paid by ratepayers — the clearest example of private profit, socialised loss (documented legislation in multiple states, 2020s). "},
+
+    /* --- INSURANCE & PHARMACY MIDDLEMEN --- */
+    {id:"pbm", name:"Pharmacy benefit managers (PBMs)", lane:"insure", r:13,
+     note:"The middlemen between drugmaker, insurer and pharmacy. Spread pricing and opaque rebates mean the same insulin or inhaler costs multiples more via a PBM than cash price at the counter. FTC and state investigations documented the spread (Senate 2024 report, FTC 2025 lawsuit); the regulator rarely caps the spread directly. Cross-ref: health lane, pharma_ceos."},
+    {id:"spread_pricing", name:"Spread pricing", lane:"insure", r:11,
+     note:"The mechanical engine of the PBM model: the PBM charges the insurer one price and pays the pharmacy another, keeping the difference. Ohio and Kentucky Medicaid audits documented the practice and the overcharges (documented audits)."},
+    {id:"insurer_deductible", name:"Deductible & claim-denial machine", lane:"insure", r:12,
+     note:"Insurance companies raise premiums while denying care with automated prior-authorisation systems — one 2023 Calawyers study found denial rates up to 25% in ACA markets (reported). The 'denial equation' is a profit centre, not an edge case (documented reporting + state surveys)."},
+    {id:"prior_auth_ai", name:"AI claim denial", lane:"insure", r:11,
+     note:"Insurers deploy algorithms to auto-deny claims and appeals without human review; CMS rules target it and class actions challenged it (reported 2024-25). The model learns what a 'high-risk' patient looks like — and denies before diagnosis."},
+    {id:"medicaid_budget", name:"Medicaid funding leverage", lane:"insure", r:11,
+     note:"Federal Medicaid money is the single largest source of state revenue; conditions attached to it (work requirements, block grants) become the mechanism by which a policy gets imposed without a state vote (documented proposal history; reported effect estimates)."},
+
+    /* --- STATE LEGISLATURES: THE QUIET POWER --- */
+    {id:"state_legis", name:"State legislatures", lane:"statepow", r:13,
+     note:"The place most people never look: purple states with gerrymandered supermajorities pass laws far outside their popular vote — abortion, voting, school curricula, local pre-emption (documented examples). The US Supreme Court's Rose case upheld independent legislatures; state courts are now the only check."},
+    {id:"model_legislation", name:"Model-legislation network (ALEC-style)", lane:"statepow", r:12,
+     note:"Corporate-drafted model bills are circulated to state legislators and passed nearly verbatim — pre-emption of local minimum wage, right-to-work, data privacy carveouts (documented leakage of one ALEC bill across dozens of states; reported on similar groups). Lawmakers introduce them; constituents rarely see the source."},
+    {id:"state_preemption", name:"Pre-emption of local democracy", lane:"statepow", r:11,
+     note:"State legislatures stripping cities of the power to set minimum wages, rent caps, plastic bans, or police oversight (documented examples). It is a franchise question: the more local the decision, the more majorities are overridden."},
+    {id:"state_capture_hub", name:"State capture hub", lane:"statepow", r:12,
+     note:"Where state-level money meets policy: governors' races cost tens of millions; two dozen states allow unlimited corporate donations; utility/insurance/trial-lawyer industries are the largest funders (reported, governors' association data)."},
+    {id:"court_elections", name:"State judicial elections", lane:"statepow", r:12,
+     note:"Judges in most states are elected, and races are now funded by party committees and outside groups — judicial campaign spending passed $100M in some cycles (reported). Where a judge rules on a funder's statute, recusal rules are discretionary." },
+
+    /* --- FOOD, AGRI, WATER --- */
+    {id:"agri_monopoly", name:"Four-firm food concentration", lane:"agri", r:12,
+     note:"A handful of firms control most of the meatpacking, grain, seed and grocery supply chain — four companies control roughly four-fifths of beef processing and about half of seed (USDA concentration reports, documented). The price of food at the checkout has little to do with the farmgate price."},
+    {id:"food_deserts", name:"Food desert economics", lane:"agri", r:11,
+     note:"The other side of concentration: dollar stores expand into poor rural and urban tracts where supermarkets withdraw, changing the local food supply and wage floor (USDA research; documented). The 'choice' is priced."},
+    {id:"water_rights", name:"Water rights markets", lane:"agri", r:12,
+     note:"In the US West, water is a property right that can be bought and moved — hedge funds and tech investors now trade it as an asset; a single company often holds senior rights that outrank a town's (reported, WSJ/ProPublica). The legal doctrine assigns priority by timing, not need."},
+    {id:"farm_subsidy", name:"Farm subsidy asymmetry", lane:"agri", r:11,
+     note:"Large operators receive the majority of crop insurance and commodity payments; small farms receive a fraction (GAO/EWG analysis, documented). Policy is captured in the distribution, not the headline."},
+    {id:"poison_capture", name:"Pesticide & chemical pre-emption", lane:"agri", r:11,
+     note:"State and federal pre-emption of local pesticide limits, and industry-funded science in EPA re-registration decisions (reported). Local air-monitoring in agricultural communities is frequently the only evidence that exists." },
+
+    /* --- HOUSING / LAND --- */
+    {id:"housing_finance", name:"Housing finance channel", lane:"housing", r:12,
+     note:"The apparatus that prices shelter: securitized mortgages, Fannie/Freddie guarantees, and institutional single-family rental REITs. In the 2021-24 boom, a few dozen institutional landlords bought tens of thousands of homes, concentrating power over a city's rents (reported, documented transaction data)."},
+    {id:"sfr_reits", name:"Single-family rental REITs", lane:"housing", r:11,
+     note:"Wall Street owning homes: firms like Invitation Homes and Pretium's Progress Residential own large portfolios and are among the biggest eviction plaintiffs (reported, evidenced in county court data). A home as a 'spread' rather than a place."},
+    {id:"land_assemblage", name:"Land banking & assemblage", lane:"housing", r:10,
+     note:"Buying parcels quietly through shell entities to assemble land at below-market prices, then forcing rezoning or parking/warehouse use without a public vote (reported; parcel-level tracing). It is the local utility-mapping trick applied to ground." },
+    {id:"zoning_rent", name:"Zoning as rent-seeking", lane:"housing", r:11,
+     note:"Restrictive zoning and minimum parking requirements protect incumbents' property values and convert the housing shortage into a transfer to existing owners (documented economics consensus). The losers are the future residents who never vote because they cannot move in." },
+
+    /* --- ROLL-UP / PRIVATE EQUITY IN PUBLIC SERVICES --- */
+    {id:"pe_rollup", name:"Private-equity health roll-ups", lane:"rollup", r:13,
+     note:"PE buys hospitals, nursing homes, emergency-room staffing and physician practices, then bills the insurer or state more while staffing falls — documented in studies of acquired hospitals' mortality and cost increases (JAMA/Health Affairs analyses). The complaint is about money, not bad medicine; people notice the money last." },
+    {id:"pe_nursing", name:"PE nursing-home chain", lane:"rollup", r:11,
+     note:"Chains bought under PE ownership cut staffing, raise risk of infection and wounds; research links them to higher death rates (reported, NYT investigation 2021-25)." },
+    {id:"pe_water", name:"PE water & utility holdings", lane:"rollup", r:11,
+     note:"Private capital owns water utilities, regional power plants and even zoning-adjacent assets; the returns are engineered with rate rises and deferred maintenance (reported)." },
+    {id:"pe_schools", name:"PE in schools & public safety", lane:"rollup", r:10,
+     note:"Charter-school operators, school-services contractors, and corrections-tech companies are consolidated by private-equity funds; a teacher shortage becomes an opportunity (reported)." },
+    {id:"rollup_hub", name:"Roll-up hub", lane:"rollup", r:12,
+     note:"The corporate layer that binds the quiet layers: one fund can hold a hospital, an insurance broker and a staffing firm in the same county. The portfolio's lobbying interest is never disaggregated in any filing." },
+
+    /* --- DATA BROKERS & IDENTITY --- */
+    {id:"data_brokers", name:"The data-broker industry", lane:"data", r:13,
+     note:"The companies most people never think of: firms like Acxiom, LexisNexis, Equifax, Experian, TransUnion and Datalogix build and sell the inferred lives of almost every adult. Federal law barely regulates consumer data, and government purchase of it bypasses warrants (documented GAO opinions and reporting). Cross-ref: documentary evidence on ICE and DHS purchases." },
+    {id:"identity_score", name:"Identity scoring & risk files", lane:"data", r:11,
+     note:"Credit scores, 'risk' files and fraud scores are undisclosed, often wrong, and proprietary: no legal right to see the formula. They gate housing, insurance, jobs, and loans (documented CFPB findings)." },
+    {id:"data_deals_gov", name:"Government data purchases", lane:"data", r:12,
+     note:"ICE, CBP, IRS and state agencies buy commercial data (location, not of-mail, not of-mind) from brokers instead of issuing warrants; the 'buy, don't need a warrant' loophole is the mechanism (documented, ACLU/Georgetown reports). Cross-ref: phone_location, deal_sw_lexis_ice." },
+    {id:"data_broker_hub", name:"Data-broker capture hub", lane:"data", r:11,
+     note:"The clearest 'no vote required' layer: no hearing, no contract signature visible to the public, just a purchase order to a vendor story." }
+  );
+
+  LINKS.push(
+
+    /* --- LINKS --- */
+    /* utility & energy */
+    {s:"utility_key", t:"capture_hub", type:"legal", grade:"documented", label:"Guaranteed monopoly model as the legal capture baseline"},
+    {s:"puc_capture", t:"utility_key", type:"legal", grade:"reported", label:"Commissioners drawn from industry; rate cases over staff objections"},
+    {s:"puc_capture", t:"capture_hub", type:"legal", grade:"reported", label:"State PUCs as capture sites"},
+    {s:"data_center_grid", t:"puc_capture", type:"money", grade:"reported", label:"Special tariffs and long-term supply deals"},
+    {s:"data_center_grid", t:"stargate", type:"money", grade:"reported", label:"AI build-out sharing the grid with ratepayers"},
+    {s:"data_center_grid", t:"grid_ai", type:"money", grade:"reported", label:"Same load-growth story, different lens"},
+    {s:"ratepayer_bill", t:"utility_key", type:"money", grade:"documented", label:"The mechanism's property: costs land on households"},
+    {s:"wildfire_cost", t:"utility_key", type:"legal", grade:"documented", label:"Liability capped and moved to a ratepayer fund"},
+    {s:"wildfire_cost", t:"ratepayer_bill", type:"money", grade:"documented", label:"The loss is socialised onto customers"},
+
+    /* insurance & PBMs */
+    {s:"pbm", t:"spread_pricing", type:"money", grade:"documented", label:"The core mechanism of PBM economics"},
+    {s:"pbm", t:"capture_hub", type:"legal", grade:"reported", label:"Opaque Rebate and spread fees written outside public view"},
+    {s:"pbm", t:"pharma_ceos", type:"money", grade:"documented", label:"Upstream and downstream halves of the same price"},
+    {s:"insurer_deductible", t:"prior_auth_ai", type:"money", grade:"reported", label:"Automated denials as a profit centre"},
+    {s:"insurer_deductible", t:"prior_auth_ai", type:"legal", grade:"reported", label:"Rules and litigation target algorithmic denial"},
+    {s:"medicaid_budget", t:"state_legis", type:"money", grade:"documented", label:"Federal money and conditions; state legislature is the handler"},
+    {s:"state_capture_hub", t:"medicaid_budget", type:"money", grade:"reported", label:"Where the leverage is actually applied"},
+
+    /* state legislatures */
+    {s:"state_legis", t:"model_legislation", type:"social", grade:"documented", label:"Model bills circulated to legislators, passed near-verbatim"},
+    {s:"state_legis", t:"state_preemption", type:"legal", grade:"documented", label:"State overriding city law"},
+    {s:"state_legis", t:"state_capture_hub", type:"legal", grade:"reported", label:"Where campaign money meets state policy"},
+    {s:"model_legislation", t:"capture_hub", type:"legal", grade:"reported", label:"Corporate-drafted model bills"},
+    {s:"court_elections", t:"state_capture_hub", type:"money", grade:"reported", label:"Judicial campaign spending, party committees and outside groups"},
+    {s:"court_elections", t:"kacsmaryk", type:"doctrine", grade:"reported", label:"Forum shopping and elected judges — the same incentive on a different bench"},
+
+    /* food, agri, water */
+    {s:"agri_monopoly", t:"capture_hub", type:"legal", grade:"reported", label:"Four-firm concentration as a quiet monopoly"},
+    {s:"agri_monopoly", t:"food_deserts", type:"social", grade:"documented", label:"The supply-chain consequence"},
+    {s:"agri_monopoly", t:"antitrust_soft", type:"legal", grade:"documented", label:"Soft antitrust tolerates concentration"},
+    {s:"farm_subsidy", t:"agri_monopoly", type:"money", grade:"documented", label:"Payments disproportionately large operators"},
+    {s:"water_rights", t:"agri_monopoly", type:"money", grade:"reported", label:"Senior rights traded as assets"},
+    {s:"water_rights", t:"food_deserts", type:"money", grade:"reported", label:"Rights outrank local need under prior-appropriation"},
+    {s:"poison_capture", t:"state_preemption", type:"legal", grade:"reported", label:"Pesticide pre-emption runs through the same statute machine"},
+    {s:"poison_capture", t:"capture_hub", type:"legal", grade:"reported", label:"Industry-funded science in EPA re-registration"},
+
+    /* housing */
+    {s:"housing_finance", t:"sfr_reits", type:"money", grade:"documented", label:"Securitised capital enters the single-family market; institutional landlords become top eviction plaintiffs"},
+    {s:"housing_finance", t:"capture_hub", type:"legal", grade:"reported", label:"Housing finance as a quiet concentration of power"},
+    {s:"land_assemblage", t:"zoning_rent", type:"legal", grade:"reported", label:"Quiet assembly then rezoning"},
+    {s:"zoning_rent", t:"state_preemption", type:"legal", grade:"reported", label:"Zoning as incumbent rent-seeking; state pre-emption is its counter-move"},
+    {s:"zoning_rent", t:"capture_hub", type:"legal", grade:"reported", label:"The shortage as transfer to existing owners"},
+
+    /* roll-ups */
+    {s:"pe_rollup", t:"rollup_hub", type:"money", grade:"reported", label:"The fund's consolidated portfolio"},
+    {s:"pe_rollup", t:"pe_nursing", type:"money", grade:"reported", label:"Nursing-home chains under PE ownership"},
+    {s:"pe_rollup", t:"pe_water", type:"money", grade:"reported", label:"Utilities and regional power plants"},
+    {s:"pe_rollup", t:"pe_schools", type:"money", grade:"reported", label:"Charter operators and school-services contractors"},
+    {s:"rollup_hub", t:"capture_hub", type:"money", grade:"reported", label:"One fund, same county — never disaggregated in any filing"},
+    {s:"pe_nursing", t:"insurer_deductible", type:"money", grade:"reported", label:"The staffing falls; the complaint and the denial replace it"},
+
+    /* data brokers */
+    {s:"data_brokers", t:"identity_score", type:"money", grade:"documented", label:"Scores and risk files built from the broker layer"},
+    {s:"data_brokers", t:"data_deals_gov", type:"money", grade:"documented", label:"Government buys the same data to skip warrants"},
+    {s:"data_deals_gov", t:"data_broker_hub", type:"money", grade:"documented", label:"No hearing, no visible contract, just purchase orders"},
+    {s:"data_broker_hub", t:"capture_hub", type:"legal", grade:"reported", label:"The 'no vote required' layer of capture"},
+    {s:"data_deals_gov", t:"deal_sw_lexis_ice", type:"money", grade:"documented", label:"ICE buys lookups in bulk"},
+    {s:"data_deals_gov", t:"phone_location_sales", type:"money", grade:"reported", label:"The location-broker market in the same ecosystem"},
+
+    /* Connection to cumulative hubs */
+    {s:"rollup_hub", t:"stargate", type:"money", grade:"reported", label:"Data-buildout contracts absorbed by the same capital"},
+    {s:"utility_key", t:"agri_monopoly", type:"money", grade:"reported", label:"Monopoly logic shared—both are regulated-rentier models"},
+    {s:"state_legis", t:"court_elections", type:"legal", grade:"documented", label:"Legislatures and courts where elections decide the rules"},
+    {s:"court_elections", t:"scotus", type:"legal", grade:"reported", label:"State judicial races push the appellate cases that shape national law"},
+    {s:"state_legis", t:"votersuppress", type:"legal", grade:"documented", label:"State law is where suppression is actually written"},
+    {s:"state_legis", t:"redistrict", type:"legal", grade:"documented", label:"The map is drawn by the state legislature"}
+  );
+
+  /* --- NOTE ENRICHMENT on existing hubs (additive only) --- */
+  const enrichV18 = {
+    "capture_hub": " v18: the unseen layers (utilities, insurers, state legislatures, food, housing, PE roll-ups, data brokers) now attach here as separate capture sites.",
+    "state_legis": " v18: also the site of model-legislation circulation and pre-emption of city law.",
+    "courts": " v18: state judicial elections and campaign spending attach here (court_elections)."
+  };
+  for (const id in enrichV18){
+    const n = NODES.find(x => x.id === id);
+    if (n) n.note += enrichV18[id];
+  }
+
+  /* --- SOURCES for the new layer (meta/reference, not news) --- */
+  SOURCES.push(
+    {t:"USDA — Concentration in food and agriculture", u:"https://www.ers.usda.gov", d:"USDA Economic Research Service concentration and price reports; four-firm concentration data for beef, seed, grocery."},
+    {t:"FTC — Pharmacy benefit managers and rebates", u:"https://www.ftc.gov/pharmacy-benefit-managers", d:"FTC's 2025 PBM litigation and interim reports on spread pricing and rebates."},
+    {t:"JAMA / Health Affairs — PE ownership and patient outcomes", u:"https://www.healthaffairs.org", d:"Peer-reviewed studies on private-equity hospital acquisition costs and mortality (2020s)."},
+    {t:"GAO — Federal data-broker purchases", u:"https://www.gao.gov", d:"GAO reports on agencies buying commercial location/identity data instead of warrant process."}
+  );
+  /* ============ end ADDENDUM v18 ============ */
+
+
   return { LANES, EDGE_COLORS, NODES, LINKS, SOURCES };
 })();

@@ -813,7 +813,7 @@
   canvas.addEventListener("pointerdown", e => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
     if (SW < 760) closeMobileMenu();
-    canvas.setPointerCapture(e.pointerId);
+    try { canvas.setPointerCapture(e.pointerId); } catch {}  // synthetic or stale pointer ids are not capturable
     pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
 
     if (pointers.size === 1){
@@ -910,9 +910,14 @@
     e.preventDefault();
     followTarget = null;    // manual interaction cancels camera follow
     // Trackpad pinch sends wheel with ctrlKey and small deltas; clamp the per-event step.
+    // Wheel deltas arrive in pixels (deltaMode 0), lines (1) or pages (2).
+    // Firefox and some trackpads report lines, which made the zoom step
+    // effectively zero; normalise to pixels before scaling.
+    const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? SH : 1;
+    const raw = e.deltaY * unit;
     const delta = e.ctrlKey
-      ? Math.max(-40, Math.min(40, e.deltaY))
-      : e.deltaY;
+      ? Math.max(-40, Math.min(40, raw))
+      : raw;
     const before = screenToWorld(e.clientX, e.clientY);
     cam.k = Math.max(0.15, Math.min(3.4, cam.k * Math.exp(-delta * 0.0012)));
     const after = screenToWorld(e.clientX, e.clientY);
