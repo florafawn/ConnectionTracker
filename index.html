@@ -156,7 +156,7 @@
 </head>
 <body>
 <canvas id="c" role="application" aria-label="Interactive network graph" aria-describedby="graphInstructions" tabindex="0"></canvas>
-<span id="graphInstructions" class="sr-only">Drag to pan. Scroll or pinch to zoom. Select a node for details. Use the arrow keys to move between nodes and Enter to open details.</span>
+<span id="graphInstructions" class="sr-only">Drag a node to move it and nearby nodes, or drag the background to pan. Scroll or pinch to zoom. Select a node for details. Use the arrow keys to move between nodes and Enter to open details.</span>
 <div id="graphStatus" class="sr-only" role="status" aria-live="polite"></div>
 <div class="fx"></div>
 
@@ -179,7 +179,7 @@
     <span>Wrapped blocks<span class="help">Use the previous multi-row control layout.</span></span></label>
   <h3>Graph display</h3>
   <label><input id="settingMotion" type="checkbox">
-    <span>Reduce motion<span class="help">Stop graph drift and pulsing; respects your system preference by default.</span></span></label>
+    <span>Reduce motion<span class="help">Disable graph movement while dragging; respects your system preference by default.</span></span></label>
   <label><input id="settingStats" type="checkbox">
     <span>Show graph statistics<span class="help">Display the visible node and edge counts.</span></span></label>
   <label><input id="settingFocusLabels" type="checkbox">
@@ -896,6 +896,7 @@
     dragging = null;
     panning = null;
     pressedNode = null;
+    for (const n of nodes){ n.vx = 0; n.vy = 0; }
     canvas.classList.remove("grabbing");
 
     if (wasTap){
@@ -1233,6 +1234,7 @@
   fit();
   updateGraphStats();
   (function loop(){
+    if (dragging && moved && !reduceMotion) tick();
     draw();
     if (followTarget){
       const n = followTarget;
