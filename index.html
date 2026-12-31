@@ -13,7 +13,7 @@
   html,body{height:100%; overscroll-behavior:none}
   body{margin:0; background:var(--bg); color:var(--ink);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow:hidden;}
-  canvas{display:block; position:fixed; inset:0; z-index:0; cursor:grab;
+  canvas{display:block; position:fixed; inset:0; z-index:0; cursor:default;
     touch-action:none; -webkit-user-select:none; user-select:none;
     -webkit-tap-highlight-color:transparent;}
   canvas.grabbing{cursor:grabbing}
@@ -156,14 +156,14 @@
 </head>
 <body>
 <canvas id="c" role="application" aria-label="Interactive network graph" aria-describedby="graphInstructions" tabindex="0"></canvas>
-<span id="graphInstructions" class="sr-only">Drag a node to move it and nearby nodes, or drag the background to pan. Scroll or pinch to zoom. Select a node for details. Use the arrow keys to move between nodes and Enter to open details.</span>
+<span id="graphInstructions" class="sr-only">Drag the background to pan. Scroll or pinch to zoom. Select a node for details. Use the arrow keys to move between nodes and Enter to open details.</span>
 <div id="graphStatus" class="sr-only" role="status" aria-live="polite"></div>
 <div class="fx"></div>
 
 <header>
   <div class="brand">
     <h1>THE NETWORK</h1>
-    <p>Drag/pinch to explore · select a node for source-graded context</p>
+    <p>Pan/pinch to explore · select a node for source-graded context</p>
   </div>
   <button id="menuBtn" class="chip" type="button" aria-label="Open controls" aria-expanded="false">MENU</button>
   <div class="controls" id="controls"></div>
@@ -178,8 +178,6 @@
   <label><input type="radio" name="toolbarLayout" value="wrapped">
     <span>Wrapped blocks<span class="help">Use the previous multi-row control layout.</span></span></label>
   <h3>Graph display</h3>
-  <label><input id="settingMotion" type="checkbox">
-    <span>Reduce motion<span class="help">Disable graph movement while dragging; respects your system preference by default.</span></span></label>
   <label><input id="settingStats" type="checkbox">
     <span>Show graph statistics<span class="help">Display the visible node and edge counts.</span></span></label>
   <label><input id="settingFocusLabels" type="checkbox">
@@ -262,7 +260,6 @@
   const graphStatus = document.getElementById("graphStatus");
   const graphStats = document.getElementById("graphStats");
   let toolbarLayout = "scroll";
-  let reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let showStats = true;
   let focusLabelsOnly = false;
   try{
@@ -271,7 +268,6 @@
       if (saved.toolbarLayout === "scroll" || saved.toolbarLayout === "wrapped"){
         toolbarLayout = saved.toolbarLayout;
       }
-      if (typeof saved.reduceMotion === "boolean") reduceMotion = saved.reduceMotion;
       if (typeof saved.showStats === "boolean") showStats = saved.showStats;
       if (typeof saved.focusLabelsOnly === "boolean") focusLabelsOnly = saved.focusLabelsOnly;
     }
@@ -280,8 +276,7 @@
   }
 
   const nodes = NODES.map(n => ({
-    ...n, x:0, y:0, vx:0, vy:0, fx:0, fy:0, hidden:false,
-    phase: Math.random()*Math.PI*2,
+    ...n, x:0, y:0, hidden:false,
     ax: laneOf(n).ax * WORLD_W, ay: laneOf(n).ay * WORLD_H
   }));
   const byId = new Map(nodes.map(n => [n.id, n]));
@@ -306,7 +301,7 @@
     const counts = {};
     for (const n of nodes){
       const k = counts[n.lane] = (counts[n.lane] ?? -1) + 1;
-      const ang = (k / 7.5) * Math.PI * 2 + n.phase * 0.15;
+      const ang = (k / 7.5) * Math.PI * 2;
       const rad = 55 + (k % 4) * 62;
       n.x = n.ax + Math.cos(ang) * rad;
       n.y = n.ay + Math.sin(ang) * rad * 0.85;
@@ -316,11 +311,8 @@
   let SW = 0, SH = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
   const cam = { x: WORLD_W/2, y: WORLD_H/2, k: 0.6 };
   let selected = null, hovered = null;
-  let followTarget = null, followUntil = 0;
-  let followScreenY = 0;
   let walkHistory = [];      // stack of nodes visited via openPanel
   let moneyOnly = false;     // money-edge-only filter mode
-  let dragging = null, dragOffset = {x:0,y:0};
   let searchSet = null;
   const pointers = new Map();
   let pinch = null;
@@ -357,80 +349,6 @@
     canvas.width = Math.round(SW * DPR); canvas.height = Math.round(SH * DPR);
     canvas.style.width = SW + "px"; canvas.style.height = SH + "px";
   }
-
-  // Spatial grid for the O(n^2) repulsion pass: only check pairs in neighbouring cells.
-  const CELL = 260;
-  const grid = new Map();
-  const order = new Map();
-  function cellKey(cx, cy){ return cx + "|" + cy; }
-  function rebuildGrid(live){
-    grid.clear(); order.clear();
-    for (let i = 0; i < live.length; i++){
-      const n = live[i];
-      order.set(n, i);
-      const key = cellKey(Math.floor(n.x / CELL), Math.floor(n.y / CELL));
-      let bucket = grid.get(key);
-      if (!bucket){ bucket = []; grid.set(key, bucket); }
-      bucket.push(n);
-    }
-  }
-
-  function tick(){
-    const live = nodes.filter(n => !n.hidden);
-    for (const n of live){ n.fx = 0; n.fy = 0; }
-
-    rebuildGrid(live);
-    for (const n of live){
-      const cx = Math.floor(n.x / CELL), cy = Math.floor(n.y / CELL);
-      for (let ox = -1; ox <= 1; ox++){
-        for (let oy = -1; oy <= 1; oy++){
-          const bucket = grid.get(cellKey(cx + ox, cy + oy));
-          if (!bucket) continue;
-          for (const other of bucket){
-            if (other === n || order.get(other) < order.get(n)) continue;
-            let dx = other.x - n.x, dy = other.y - n.y;
-            let d2 = dx*dx + dy*dy;
-            if (d2 < 1) d2 = 1;
-            const d = Math.sqrt(d2);
-            const rep = 9500 / d2;
-            const ux = dx / d, uy = dy / d;
-            n.fx -= ux * rep; n.fy -= uy * rep;
-            other.fx += ux * rep; other.fy += uy * rep;
-          }
-        }
-      }
-    }
-
-    for (const l of links){
-      if (l.a.hidden || l.b.hidden) continue;
-      const dx = l.b.x - l.a.x, dy = l.b.y - l.a.y;
-      const d = Math.max(1, Math.hypot(dx, dy));
-      const rest = (l.a.lane === l.b.lane) ? 96 : 205;
-      const f = (d - rest) * 0.0105;
-      const ux = dx / d, uy = dy / d;
-      l.a.fx += ux * f; l.a.fy += uy * f;
-      l.b.fx -= ux * f; l.b.fy -= uy * f;
-    }
-
-    for (const n of live){
-      n.fx += (n.ax - n.x) * 0.010;
-      n.fy += (n.ay - n.y) * 0.010;
-      const pad = 90;
-      if (n.x < pad) n.fx += (pad - n.x) * 0.05;
-      if (n.x > WORLD_W - pad) n.fx -= (n.x - (WORLD_W - pad)) * 0.05;
-      if (n.y < pad) n.fy += (pad - n.y) * 0.05;
-      if (n.y > WORLD_H - pad) n.fy -= (n.y - (WORLD_H - pad)) * 0.05;
-    }
-
-    for (const n of live){
-      if (n === dragging) continue;
-      n.vx = (n.vx + n.fx) * 0.86;
-      n.vy = (n.vy + n.fy) * 0.86;
-      n.vx *= 0.92; n.vy *= 0.92;
-      n.x += n.vx; n.y += n.vy;
-    }
-  }
-  for (let i = 0; i < 480; i++) tick();
 
   function screenToWorld(sx, sy){ return { x:(sx - SW/2)/cam.k + cam.x, y:(sy - SH/2)/cam.k + cam.y }; }
 
@@ -634,9 +552,6 @@
     hovered = null;
     const selectedIndex = getAvailableNodes().indexOf(n);
     if (selectedIndex !== -1) keyboardIndex = selectedIndex;
-    followTarget = n;   // camera eases to the highlighted node; cancels on manual pan/zoom
-    followScreenY = SW < 760 ? SH * 0.23 : SH / 2;
-    followUntil = performance.now() + 1200;
     if (push){
       if (walkHistory[walkHistory.length-1] !== n) walkHistory.push(n);
     }
@@ -740,7 +655,6 @@
 
   function openSources(){
     selected = null;
-    followTarget = null;
     pKicker.textContent = "External tools";
     pTitle.textContent = "Where this can be cross-checked";
     pNote.textContent = "Existing network maps, power databases, payment registers and document archives worth pulling into your tracker.";
@@ -764,7 +678,6 @@
 
   function closePanel(){
     selected = null;
-    followTarget = null;
     walkHistory = [];
     panel.classList.remove("open");
     syncKeyboardSelection();
@@ -817,7 +730,6 @@
     pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
 
     if (pointers.size === 1){
-      followTarget = null;  // manual interaction cancels camera follow
       downX = e.clientX; downY = e.clientY;
       downTime = performance.now();
       moved = false;
@@ -825,16 +737,12 @@
       const touch = e.pointerType === "touch";
       pressedNode = hitTest(e.clientX, e.clientY, touch);
 
-      if (pressedNode){
-        dragging = pressedNode;
-        const w = screenToWorld(e.clientX, e.clientY);
-        dragOffset.x = pressedNode.x - w.x; dragOffset.y = pressedNode.y - w.y;
-      } else {
+      if (!pressedNode){
         panning = { x:e.clientX, y:e.clientY, cx:cam.x, cy:cam.y };
         canvas.classList.add("grabbing");
       }
     } else if (pointers.size === 2){
-      dragging = null; panning = null; pressedNode = null; moved = true;
+      panning = null; pressedNode = null; moved = true;
       const pts = [...pointers.values()];
       pinch = {
         d0: touchDist(pts[0], pts[1]),
@@ -866,12 +774,6 @@
     const slop = e.pointerType === "touch" ? 8 : 4;
     if (Math.hypot(e.clientX - downX, e.clientY - downY) > slop) moved = true;
 
-    if (dragging){
-      const w = screenToWorld(e.clientX, e.clientY);
-      dragging.x = w.x + dragOffset.x; dragging.y = w.y + dragOffset.y;
-      dragging.vx = dragging.vy = 0;
-      return;
-    }
     if (panning){
       cam.x = panning.cx - (e.clientX - panning.x) / cam.k;
       cam.y = panning.cy - (e.clientY - panning.y) / cam.k;
@@ -893,10 +795,8 @@
     const wasTap = !moved && dt < 700;
     const tapped = pressedNode;
 
-    dragging = null;
     panning = null;
     pressedNode = null;
-    for (const n of nodes){ n.vx = 0; n.vy = 0; }
     canvas.classList.remove("grabbing");
 
     if (wasTap){
@@ -909,7 +809,6 @@
 
   canvas.addEventListener("wheel", e => {
     e.preventDefault();
-    followTarget = null;    // manual interaction cancels camera follow
     // Trackpad pinch sends wheel with ctrlKey and small deltas; clamp the per-event step.
     // Wheel deltas arrive in pixels (deltaMode 0), lines (1) or pages (2).
     // Firefox and some trackpads report lines, which made the zoom step
@@ -1129,7 +1028,6 @@
     bLegend.setAttribute("aria-pressed", "false");
     legend.classList.remove("show");
     walkHistory = [];
-    if (!reduceMotion) for (let i = 0; i < 260; i++) tick();
     fit(); closePanel(); syncKeyboardSelection(); updateGraphStats();
   });
   controls.appendChild(bReset);
@@ -1154,7 +1052,6 @@
   }
   const settingsPanel = document.getElementById("settingsPanel");
   const settingsClose = document.getElementById("settingsClose");
-  const settingMotion = document.getElementById("settingMotion");
   const settingStats = document.getElementById("settingStats");
   const settingFocusLabels = document.getElementById("settingFocusLabels");
   const toolbarOptions = [...settingsPanel.querySelectorAll('input[name="toolbarLayout"]')];
@@ -1162,7 +1059,7 @@
   function saveSettings(){
     try{
       localStorage.setItem("network-settings", JSON.stringify({
-        toolbarLayout, reduceMotion, showStats, focusLabelsOnly
+        toolbarLayout, showStats, focusLabelsOnly
       }));
     } catch (error){
       graphStatus.textContent = `Settings changed but could not be saved: ${error.message}`;
@@ -1170,7 +1067,6 @@
   }
   function applySettings(){
     controls.classList.toggle("wrapped", toolbarLayout === "wrapped");
-    settingMotion.checked = reduceMotion;
     settingStats.checked = showStats;
     settingFocusLabels.checked = focusLabelsOnly;
     graphStats.classList.toggle("hidden", !showStats);
@@ -1197,11 +1093,6 @@
     applySettings();
     saveSettings();
   }));
-  settingMotion.addEventListener("change", () => {
-    reduceMotion = settingMotion.checked;
-    applySettings();
-    saveSettings();
-  });
   settingStats.addEventListener("change", () => {
     showStats = settingStats.checked;
     applySettings();
@@ -1219,7 +1110,6 @@
       const saved = JSON.parse(e.newValue);
       if (!saved) return;
       if (saved.toolbarLayout === "scroll" || saved.toolbarLayout === "wrapped") toolbarLayout = saved.toolbarLayout;
-      if (typeof saved.reduceMotion === "boolean") reduceMotion = saved.reduceMotion;
       if (typeof saved.showStats === "boolean") showStats = saved.showStats;
       if (typeof saved.focusLabelsOnly === "boolean") focusLabelsOnly = saved.focusLabelsOnly;
       applySettings();
@@ -1234,24 +1124,7 @@
   fit();
   updateGraphStats();
   (function loop(){
-    if (dragging && moved && !reduceMotion) tick();
     draw();
-    if (followTarget){
-      const n = followTarget;
-      // ease camera to center the node, zoom in a touch if too far out
-      const tx = n.x, ty = n.y;
-      const kMin = 0.9;
-      const tk = cam.k < kMin ? kMin : cam.k;
-      const ease = 0.14;
-      cam.x += (tx - cam.x) * ease;
-      const targetCamY = ty - (followScreenY - SH/2)/cam.k;
-      cam.y += (targetCamY - cam.y) * ease;
-      cam.k += (tk - cam.k) * ease * 0.7;
-      if (performance.now() > followUntil &&
-          Math.hypot(tx - cam.x, ty - cam.y) < 4){
-        followTarget = null;
-      }
-    }
     requestAnimationFrame(loop);
   })();
 })();
